@@ -1,8 +1,8 @@
 # Licence Desk
 
-A dashboard for RTO officers to review driving licence applications faster, with AI help at every step and the officer always making the final call. Available in Gujarati and English.
+A bilingual driving licence application platform for applicants and RTO officers. Applicants can apply, track their application and respond to correction requests. Officers review applications with AI assistance and always make the final decision.
 
-> **Status (18 Dec 2026):** design and foundation. The database schema, workflow rules and sample data are written. The dashboard, AI service and deployment are in progress. Sections marked **TODO** are filled in as each part is built.
+> **Status (19 Dec 2026):** the officer dashboard, PostgreSQL-backed application review and decisions, public landing page, role selection, officer demo login, and applicant tracking/sign-in are implemented. Both applicant database migrations are applied locally; the database still has 20 applications, 53 events, and a queue of 7. Application submission and correction/resubmission flows remain to be built.
 
 ## The problem
 
@@ -15,17 +15,33 @@ Getting a driving licence in India often costs people a full day at the RTO: que
 
 I took the learner licence exam myself, which is why the exam rules (15 questions, 9 correct to pass) come from real experience.
 
-## What the application does
+## V1 experiences
 
-The product is the **officer dashboard**. For this first version, applicant submission is out of scope and the app runs on realistic sample applications (fake names, fake documents).
+The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can currently verify access to an existing application and view its status, feedback, and event history. New application submission and responses to corrections remain to be implemented.
 
-An officer can:
+An officer will be able to:
 
 - See pending applications, oldest first, with applications that are waiting on the applicant kept out of the way.
 - Open an application, review the documents and see what the AI noticed.
 - Move it through the workflow and decide: **approve, return or reject**, with reasons.
 - Record driving test results, including no-shows.
 - See the full history of every application.
+
+Applicants will be able to:
+
+- Submit a learner or permanent licence application through one common form.
+- Receive an application ID and downloadable PDF receipt.
+- Access an application with its ID, registered phone number and a fixed demo OTP. Applicant accounts and real SMS delivery are out of scope for V1.
+- Track status and history, respond to officer correction requests, and resubmit.
+- Select an examination slot and rebook after a score failure.
+
+After submission, application details are read-only except for the fields and documents an officer specifically requests to be corrected. Applicants cannot edit rejected applications.
+
+Application IDs use `LD-{APPLICANT_NAME}-{BIRTH_YEAR}`. Names are uppercased, spaces become hyphens, punctuation is removed, and a four-character uppercase alphanumeric suffix is added only if the ID collides. The ID does not include the full date of birth.
+
+The planned application form will validate uploads on the server. Applicant photos may be JPG or PNG up to 5 MB. Aadhaar documents may be JPG, PNG or PDF up to 10 MB. Uploaded file bytes will be stored in PostgreSQL. Synthetic files only; never use real Aadhaar documents or real faces.
+
+Applicant access uses the application ID, registered phone number, and demo OTP `123456`. The verification page displays the OTP with a demo-only note. Successful verification creates a PostgreSQL-backed session with a hashed random token; the session expires after 30 days and can be revoked at sign-out.
 
 ### Workflow
 
@@ -89,6 +105,8 @@ I chose not to use RAG: the only documents in the process are an Aadhaar card an
 - **Gujarati and English** through translation files, with a language toggle.
 - **No RAG, no vision LLM** for the first version. OCR, a face-comparison model and plain code cover every check.
 - **Fake data only.** Sample names, phone numbers, faces and Aadhaar-style cards are all made up.
+- **Uploaded documents are stored in PostgreSQL.** The database will keep document versions so corrected uploads do not erase earlier evidence.
+- **Public application codes are separate from internal numeric database IDs.** Existing application/event relationships and officer routes can keep their internal IDs.
 
 ## Project structure
 
@@ -97,7 +115,7 @@ licence-desk/
 ├── README.md
 ├── AGENTS.md        # how this project is built and how to hand it off
 ├── docs/
-├── db/              # schema.sql (+ seed script, TODO)
+├── db/              # base schema and forward-only migrations
 ├── web/             # Next.js dashboard
 │   ├── lib/workflow.ts
 │   └── data/sample-applications.ts
@@ -107,7 +125,16 @@ licence-desk/
 
 ## How to run locally
 
-**TODO.** Will be filled in once the app runs. It will cover: creating the Postgres database from `db/schema.sql`, loading the sample applications, starting `ai-service`, starting `web`, and the environment variables each needs.
+The web app expects a root `.env` file. Start from `.env.example` and set `DATABASE_URL`, `PGSSL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Next.js development, build and start scripts load this file. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
+
+```sh
+npm install
+npm run dev
+```
+
+**Seed safety:** `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
+
+The production build completed successfully on 19 Dec 2026.
 
 ## Live demo
 

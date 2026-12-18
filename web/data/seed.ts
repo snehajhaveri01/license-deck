@@ -9,6 +9,10 @@ import { sampleApplications } from "../data/sample-application";
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("Set DATABASE_URL (see .env.example)");
+  const databaseName = decodeURIComponent(new URL(url).pathname.slice(1));
+  if (databaseName === "licence_desk") {
+    throw new Error("Refusing to seed the working licence_desk database. Use a disposable database.");
+  }
 
   const client = new Client({
     connectionString: url,
@@ -21,7 +25,8 @@ async function main() {
 
     await client.query(`
       DROP VIEW IF EXISTS officer_queue;
-      DROP TABLE IF EXISTS application_events, applications, officers CASCADE;
+      DROP TABLE IF EXISTS schema_migrations, correction_requests, application_documents,
+        application_events, applications, exam_slots, officers CASCADE;
       DROP TYPE IF EXISTS application_status, licence_type;
     `);
 

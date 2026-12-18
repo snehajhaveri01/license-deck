@@ -20,6 +20,7 @@ export interface AppEvent {
 
 export interface SampleApplication {
   id: number;
+  applicationCode?: string;
   applicantName: string;
   phone: string;
   email: string;

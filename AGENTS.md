@@ -4,120 +4,280 @@ How this project is being built, and what anyone (human or AI agent) needs to pi
 
 ## What this is
 
-Licence Desk is an officer dashboard for reviewing driving licence applications, built as a take-home assignment for Kenpath Engineering. **Deadline: Tuesday 22 December 2026.** Read `README.md` for the product.
+Licence Desk is a driving licence application platform with public, applicant, and officer experiences, built as a take-home assignment for Kenpath Engineering.
+
+**Deadline: Tuesday 22 December 2026.**
+
+Read `README.md` for the product.
 
 The owner is Sneha. She makes the design decisions.
 
 ## How we are building it
 
-**Decisions first, code second.** Each design question was settled in conversation before a file was written. The decisions are recorded below, so nobody has to re-ask them.
+**Decisions first, code second.**
 
-Working style with the owner:
+Each design question should be settled in conversation before implementation. Decisions are recorded below so nobody has to re-ask them.
 
-- Do not decide for her. Lay out the options with tradeoffs, ask one question at a time, then write down her choice.
+### Working style with the owner
+
+- Do not decide for her. Lay out options with trade-offs, ask one question at a time, then record her choice.
 - Flag conflicts between decisions as soon as you see them.
-- Keep explanations short and in plain words. Avoid jargon without explaining it.
+- Keep explanations short and in plain language. Explain jargon when necessary.
 - Anything that touches the "officer always makes the final call" rule must be raised, not worked around.
+- Do not implement architecture or product changes without agreement.
+- Inspect the existing code before proposing changes.
+- Make small, focused changes instead of rewriting working code.
+- Explain what changed and how to verify it.
+- Never claim something works unless it has actually been tested.
 
 ## Decisions log
 
-**Scope**
+### Scope
 
-- The officer dashboard is the primary product.
-- Applicant submission is NOT in the first version. Sample applications are used instead.
+- V1 includes a public landing page, login and role selection, the officer panel, and the applicant portal.
+- Applicants do not register accounts; they access applications using the application ID, registered phone number, and fixed demo OTP.
+- Applicant access is application-based. A demo OTP replaces real SMS for V1 and must be replaceable by a real provider later.
 - Services: driving licence (learner and permanent).
+- Use one common application form for both licence types.
+- The application form collects name, date of birth, gender, phone, email, address, licence type, applicant photo, and Aadhaar document.
+- Gender choices are exactly: Male, Female, Other, Prefer not to say.
+- Application IDs follow `LD-{APPLICANT_NAME}-{BIRTH_YEAR}`. Uppercase the full name, replace spaces with hyphens, remove punctuation, and append a 4-character uppercase alphanumeric suffix only when the base ID collides (for example, `LD-SNEHA-JHAVERI-2003-A7K2`). Do not expose full date of birth in the ID.
+- After submission, details are read-only except fields and documents explicitly requested for correction by an officer.
+- Return decisions can include multiple correction requests, each linked to the return event.
+- A successful submission provides an application ID and downloadable PDF receipt. Do not include document contents in the receipt.
+- Applicant photo uploads accept JPG/PNG up to 5 MB. Aadhaar uploads accept JPG/PNG/PDF up to 10 MB. Enforce type and size on the server.
+- Store uploaded document bytes in PostgreSQL. This keeps files with application data but increases database size and backup time.
+- Use fictional records and synthetic faces/documents only.
 
-**Statuses:** `submitted`, `processing`, `needs_update`, `awaiting_slot`, `scheduled`, `passed`, `failed`, `rejected`. There is no "exam done" state.
+### Statuses
 
-**Queue**
+`submitted`, `processing`, `needs_update`, `awaiting_slot`, `scheduled`, `passed`, `failed`, `rejected`.
 
-- Oldest first. Resubmitted applications sort by resubmission date.
-- Only `submitted` and `processing` appear in the officer queue. Statuses waiting on the applicant stay out of it.
+There is no "exam done" state.
 
-**Moves** (the single source of truth is `web/lib/workflow.ts`)
+### Queue
+
+- Oldest first.
+- Resubmitted applications sort by resubmission date.
+- Only `submitted` and `processing` appear in the officer queue.
+- Statuses waiting on the applicant stay out of the officer queue.
+
+### Moves
+
+The single source of truth is `web/lib/workflow.ts`.
 
 - Officer: start review, approve (to awaiting slot), return (to needs update, reason required), reject (reason required).
 - Applicant: resubmit, pick slot, rebook slot after a score fail.
 - Exam results: learner MCQ is scored automatically (9 of 15 to pass); driving test result is entered by the officer.
 
-**Return vs reject**
+### Return vs reject
 
 - Return: fixable problem, same application.
 - Reject: serious problem, final. The applicant starts a new application linked through `previous_application_id`.
 
-**Failing**
+### Failing
 
-- A fail carries a `failure_type`: `score` (applicant can book a new slot, same application) or `did_not_attend` (new application needed).
+- A fail carries a `failure_type`:
+  - `score`: applicant can book a new slot on the same application.
+  - `did_not_attend`: a new application is needed.
 - A no-show is recorded as Failed with the reason "did not attend".
 
-**History**
+### History
 
 - Separate `application_events` table, one row per event, append-only.
 - Each event records who did it, what the AI suggested, what the officer chose, and the reason sent to the applicant.
-- Failed results show which test failed (for example "7 of 15").
+- Failed results show which test failed (for example, "7 of 15").
 
-**AI**
+### AI
 
-- AI recommends, the officer decides, and the AI never changes status.
-- Checks: OCR on the Aadhaar, form vs Aadhaar comparison, photo blur (plain code), blur comparison on resubmission, face comparison score.
-- No RAG (no document collection to search). No swipe interface.
-- The officer review screen shows the evidence (such as old and new photo side by side), approve is a deliberate button, return and reject need a reason (AI may draft, officer edits).
+- AI recommends; the officer decides. AI never changes application status.
+- Checks:
+  - OCR on the Aadhaar.
+  - Form vs Aadhaar comparison.
+  - Photo blur detection using plain code.
+  - Blur comparison on resubmission.
+  - Face comparison score.
+- No RAG. No document collection to search.
+- No swipe interface.
+- The officer review screen shows evidence, such as old and new photos side by side.
+- Approve is a deliberate officer action.
+- Return and reject require a reason. AI may draft the reason, but the officer edits and confirms it.
 - A confidence flag on AI suggestions was left out for now.
 
-**Stack:** Next.js, Python (FastAPI), Postgres, OCR, a face-comparison model, plain code for the rest. Gujarati and English through `web/i18n`.
+### Stack
 
-## Open decisions
+- Next.js 15.
+- Python with FastAPI.
+- PostgreSQL.
+- OCR.
+- A face-comparison model.
+- Plain code for the remaining checks.
+- Gujarati and English through the existing i18n dictionaries.
 
-- Where the Python service is hosted. Free tiers may sleep after idle time or limit memory, so test with a cold start before submitting. Deploy a minimal "hello" service early.
+### Open decisions
+
+- Where the Python service is hosted. Free tiers may sleep after idle time or limit memory, so test with a cold start before submitting. Deploy a minimal hello service early.
 - Which OCR and face-comparison models to use.
-- Where the Postgres database is hosted.
+- Where the PostgreSQL database is hosted for deployment.
 - Whether to add a "missed entry" flag for driving tests whose date has passed with no result entered.
-- How officer login and the test credentials for reviewers work.
+- How available examination slots are created and their capacity is managed.
+- How the downloadable PDF receipt is generated without adding unnecessary dependencies.
+
+### Officer login decision
+
+- V1 uses one shared demo username and password configured in `.env`.
+- The server checks the credentials and creates a signed HttpOnly cookie session that expires after 8 hours; no session table or new dependency is needed.
+- There are no individual officer accounts in this version.
+- This demo login is separate from `officers.id = 1`, which is only the audit actor recorded for demo decisions.
+
+### Applicant verification decision
+
+- Applicants enter the application ID, registered phone number, and fixed demo OTP `123456`.
+- Show the OTP on the verification page with a clear demo-only note. It is intentionally not secret and does not represent real phone verification.
+- After verification, create a PostgreSQL-backed applicant session linked to the application. Store a hash of a random session token so the session can be revoked without storing the bearer token. The HttpOnly cookie and database record expire after 30 days.
 
 ## Plan
 
 | Date | Focus |
-| --- | --- |
+|---|---|
 | 18 Dec | Architecture and foundation: data model, workflow states, project setup, dashboard |
 | 19 Dec | Core workflow: application detail, document review, decisions, history |
 | 20 Dec | AI: document checks, identity mismatch, officer assistance |
 | 21 Dec | Polish and deployment: Gujarati UI, testing, README, GitHub, live link |
-| 22 Dec | Final verification and the submission email |
+| 22 Dec | Final verification and submission email |
 
-## Current status (18 Dec 2026)
+## Current status (updated 19 Dec 2026)
 
-Done:
+### Done
 
-- `db/schema.sql`
-- `web/lib/workflow.ts`
-- `web/data/sample-applications.ts` (20 fake applications)
-- `README.md` and this file
+**Project foundation**
+- Next.js 15.1.6 project setup.
+- Local PostgreSQL 19 installation and pgAdmin 4 configuration.
+- Local `licence_desk` database created.
+- Root `.env` configured and loaded through the project scripts.
 
-Not done:
+**Database**
+- `db/schema.sql` implemented.
+- Main tables: `applications`, `application_events`, and `officers`.
+- Seed script configured through `npm run db:seed`.
+- `npm run db:seed` refuses the working database name `licence_desk`.
+- Forward-only applicant foundation migration and `npm run db:migrate` added; migrations refuse the working database unless separately reviewed and explicitly allowed.
+- Migration tested on a separate disposable database: all 20 application rows, 53 event rows, and queue count 7 were preserved; repeated migration was a no-op; event edits were blocked.
+- The migration test database was dropped. The reviewed additive migration was also applied to the working `licence_desk` database; verification confirmed it still has 20 applications, 53 events, and queue count 7. The destructive seed script was not run against it.
+- Migrations `001_applicant_portal_foundation.sql` and `002_applicant_sessions.sql` were tested together on a disposable seeded database. Applicant session insertion and revocation were verified there, and the disposable database was dropped. Both migrations are applied to the working database; read-only verification confirmed 20 applications, 53 events, queue count 7, and two recorded migrations. The destructive seed script was not run against it.
+- Successfully loaded 20 synthetic applications and 53 application events.
+- Verified officer queue count: 7.
+- AI findings stored in the `ai_flags` column.
 
-- Project setup (Next.js and FastAPI apps do not exist yet)
-- Script to load sample data into Postgres
-- Dashboard and application screens
-- AI service
-- `web/i18n/en.json` and `web/i18n/gu.json`
-- Synthetic faces and fake Aadhaar-style cards in `samples/` (the sample data points to `/samples/photo-N.jpg` and `/samples/aadhaar-N.jpg`, which do not exist yet)
-- Deployment, login for reviewers, video walkthrough (optional)
+**Workflow**
+- `web/lib/workflow.ts` contains the workflow statuses, allowed moves, actors, and MCQ rules.
+- `web/lib/queue.ts` contains officer queue, waiting-on-applicant, driving-test and waiting-time calculations.
+- Recoverable score failures are distinguished from did-not-attend failures.
+- Finished dashboard count includes passed, rejected, and did-not-attend applications, but excludes recoverable score failures.
+
+**Dashboard**
+- Officer dashboard built with English and Gujarati switching.
+- Dashboard reads application data from PostgreSQL through `web/lib/database.ts`.
+- Displays pending applications, today's driving tests, applications waiting on applicants, and finished applications.
+- AI findings are displayed in the officer queue.
+- Queue sorting and waiting-time indicators implemented.
+
+**Application review**
+- Review route implemented at `/dashboard/[id]`.
+- Review page reads application details and event history from PostgreSQL.
+- Shows applicant details, AI findings, documents and application history.
+- Approve, return and reject controls are displayed.
+- Return and reject require a reason.
+- Decisions are submitted through a Next.js Server Action and saved with their event in one PostgreSQL transaction.
+- The transaction locks and checks the current database status through `web/lib/workflow.ts`; return increments `return_count`.
+- Demo officer ID `1` is recorded for audit events. Shared demo officer login is implemented at `/login/officer`, with credentials and signing secret read from `.env`; dashboard routes use the agreed 8-hour signed HttpOnly session. Reviewer credentials still need to be configured for a demo.
+- On success, the review page refreshes from PostgreSQL and stays open; errors keep the entered reason visible.
+- Verified approve, return, reject, invalid transition, failed-event rollback, concurrent decisions, and reloaded review-page output against a separately created and seeded disposable PostgreSQL database.
+- The disposable database was dropped after verification; the working `licence_desk` database was not used for decision tests.
+
+### V1 applicant and public experience status
+
+Implemented:
+- Public landing page at `/` and role selection at `/login`.
+- Shared demo officer login and protected dashboard routes.
+- Applicant verification and tracking at `/track`, using application ID, registered phone and displayed demo OTP `123456`.
+- Applicant sessions use random tokens and store only the token hash in PostgreSQL. They expire after 30 days and are revoked on sign-out.
+- Applicant tracking displays current status, return/rejection feedback and event history, with English and Gujarati strings.
+- Applicant session table and indexes are in migration `002_applicant_sessions.sql`.
+- TypeScript and production build pass. Applicant migrations and session revocation passed a disposable-database check.
+
+Not implemented yet:
+- Applicant application submission, collision-safe ID generation, confirmation, and PDF receipt.
+- Server-validated uploads and document storage flow.
+- Correction request creation, applicant correction checklist, restricted editing, and resubmission.
+- Applicant examination slot selection and score-failure rebooking.
+- Synthetic applicant photos and Aadhaar-style document images for review.
+
+**Latest technical fix**
+- Database birth-date values are converted to strings to prevent a React rendering error.
+- TypeScript passes.
+- `/dashboard/5` has been opened and reviewed successfully in the browser.
+
+### Not done
+
+**1. Applicant submission and workflow**
+- Build the common application form, collision-safe application ID generation, submission, and confirmation.
+- Add downloadable PDF receipt.
+- Implement server-side upload validation and PostgreSQL document storage.
+- Build correction checklist, restricted edits, resubmission, examination slot selection, score-failure rebooking, and related history.
+
+**2. Synthetic document images**
+- Review pages currently reference sample image paths.
+- Create synthetic applicant photos and Aadhaar-style document images.
+- Use fictional data and synthetic faces only.
+- Ensure all referenced image paths resolve correctly.
+
+**3. FastAPI AI service**
+- Set up the Python FastAPI service.
+- Implement Aadhaar OCR.
+- Implement form vs Aadhaar comparisons.
+- Implement photo blur detection.
+- Implement resubmission photo comparison.
+- Implement face-comparison scoring.
+- Return AI findings and evidence to the officer review page.
+- AI must never make the final decision or change application status.
+
+**4. Demo setup**
+- Configure reviewer credentials and a signing secret in `.env` for testing/deployment.
+
+**5. Deployment and submission**
+- Decide PostgreSQL hosting.
+- Deploy Next.js and FastAPI.
+- Test the Python service with a cold start.
+- Complete README setup and run instructions.
+- Test English and Gujarati.
+- Verify the full workflow.
+- Prepare GitHub repository, live link, reviewer credentials and submission email.
+
+The production build passed on 19 Dec 2026.
 
 ## Rules for anyone editing this repo
 
-1. **All workflow rules live in `web/lib/workflow.ts`.** Do not add status changes anywhere else.
+1. **All workflow rules live in `web/lib/workflow.ts`.** Do not add status changes elsewhere.
 2. **History is append-only.** Never edit or delete an event.
 3. **The AI never changes an application's status.** It only produces suggestions and evidence.
 4. **Fake data only.** Never use real names, real Aadhaar numbers or real faces.
 5. **Every officer-facing string goes through i18n.** No hardcoded text in components.
 6. **Reasons are required** for return and reject, and the exact text sent to the applicant is saved in the event.
-7. **Update this file** when a decision changes. If code and this file disagree, fix one of them.
+7. **Database writes must preserve consistency.** An application status change and its corresponding event must not be saved separately.
+8. **Update this file** when a decision changes.
+9. If code and this file disagree, flag the conflict and resolve it with the owner.
+10. Never silently change existing product or architecture decisions.
 
 ## Handing it off
 
 To continue the work:
 
-1. Read `README.md`, then the decisions log above.
-2. Read `db/schema.sql` and `web/lib/workflow.ts`. Together they are the core of the system.
-3. Check "Current status" and pick the next unfinished item for the current day in the plan.
-4. Before making a design choice that is not in the decisions log, ask the owner, then add her answer to the log.
+1. Read `README.md`, then this file.
+2. Read `db/schema.sql`, `db/migrations/`, and `web/lib/workflow.ts`. Together they define the data model and allowed moves.
+3. Inspect `db/migrate.ts`, `web/lib/database.ts`, and the current dashboard and review routes.
+4. Check the current status and pick the next unfinished item.
+5. Before making a design choice that is not in the decisions log, ask the owner.
+6. Record the owner's decision here before implementing it.
+
+**Remember: Sneha owns the decisions. Your job is to help her reason through them, implement the agreed solution, and verify the result.**

@@ -1,7 +1,10 @@
 
-import { sampleApplications } from "../../data/sample-application";
+import { getApplications } from "../../lib/database";
 import Dashboard from "./dashboard";
 
-export default function DashboardPage() {
-  return <Dashboard apps={sampleApplications} />;
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage() {
+  const applications = await getApplications();
+  return <Dashboard apps={applications} />;
 }

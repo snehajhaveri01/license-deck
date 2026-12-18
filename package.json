@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-  "dev": "next dev web",
-  "build": "next build web",
-  "start": "next start web",
+  "dev": "node --env-file=.env ./node_modules/next/dist/bin/next dev web",
+  "build": "node --env-file=.env ./node_modules/next/dist/bin/next build web",
+  "start": "node --env-file=.env ./node_modules/next/dist/bin/next start web",
   "typecheck": "tsc --noEmit",
-  "db:seed": "node --env-file=.env --import tsx web/data/seed.ts"
+  "db:seed": "node --env-file=.env --import tsx web/data/seed.ts",
+  "db:migrate": "node --env-file=.env --import tsx db/migrate.ts"
 },
   "dependencies": {
     "next": "15.1.6",

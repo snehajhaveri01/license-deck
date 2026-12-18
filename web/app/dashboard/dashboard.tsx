@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import en from "../../languages/en.json";
 import gu from "../../languages/gu.json";
 import type { SampleApplication } from "../../data/sample-application";
+import Link from "next/link";
+import { logoutOfficer } from "../login/actions";
 import { DEMO_NOW, daysWaiting, officerQueue, todaysDrivingTests, waitingOnApplicant } from "../../lib/queue";
 import { isFinished } from "../../lib/workflow";
 
@@ -53,6 +55,7 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
               ગુજરાતી
             </button>
           </div>
+          <form action={logoutOfficer}><button className="logout-button" type="submit">{t.auth.logout}</button></form>
         </div>
       </header>
 
@@ -104,8 +107,10 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
                       return (
                         <tr className="row" key={a.id}>
                           <td>
+                            <Link className="applicant-link" href={`/dashboard/${a.id}`}>
                             <div className="name">{a.applicantName}</div>
                             <div className="id">#{a.id}</div>
+                            </Link>
                           </td>
                           <td>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
                           <td>

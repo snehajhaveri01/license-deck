@@ -1,0 +1,144 @@
+:root {
+  --black: #0b0b0f;
+  --ink: #14161f;
+  --muted: #5a6072;
+  --blue: #1d4ed8;
+  --blue-dark: #1e3a8a;
+  --blue-tint: #eaf0ff;
+  --white: #ffffff;
+  --page: #f5f7fc;
+  --border: #d9e0f0;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: "Noto Sans Gujarati", "Nirmala UI", "Shruti", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Top bar */
+.topbar {
+  background: var(--black);
+  color: var(--white);
+  border-bottom: 4px solid var(--blue);
+}
+.topbar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; flex-direction: column; }
+.brand-name { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
+.brand-sub { font-size: 13px; color: #aab4d4; }
+
+.lang { display: flex; align-items: center; gap: 8px; }
+.lang-label { font-size: 13px; color: #aab4d4; }
+.lang button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #3a4260;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lang button[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  font-weight: 700;
+}
+.lang button:focus-visible, .row:focus-visible { outline: 3px solid #93b4ff; outline-offset: 2px; }
+
+/* Page */
+.page { max-width: 1120px; margin: 0 auto; padding: 20px; }
+.demo-note { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+
+/* Stat cards */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.stat-number { font-size: 34px; font-weight: 700; line-height: 1.1; }
+.stat-label { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.stat.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.stat.primary .stat-label { color: #dbe5ff; }
+
+/* Layout */
+.grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 960px) { .grid { grid-template-columns: 2.2fr 1fr; align-items: start; } }
+
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.card-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.card-title { margin: 0; font-size: 18px; font-weight: 700; }
+.card-hint { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+/* Queue table */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 640px; }
+th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  padding: 10px 18px;
+  background: var(--blue-tint);
+  white-space: nowrap;
+}
+td { padding: 12px 18px; border-top: 1px solid var(--border); vertical-align: top; }
+.row:hover td { background: #f8faff; }
+.name { font-weight: 700; }
+.id { color: var(--muted); font-size: 13px; }
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--blue);
+  color: var(--blue-dark);
+  background: var(--blue-tint);
+  white-space: nowrap;
+}
+.pill.dark { background: var(--black); border-color: var(--black); color: var(--white); }
+
+.waiting { font-weight: 700; white-space: nowrap; }
+.waiting.old { color: var(--white); background: var(--blue); border-radius: 6px; padding: 2px 8px; }
+
+.note { font-size: 13px; color: var(--ink); max-width: 320px; }
+.note-more { color: var(--blue-dark); font-weight: 600; }
+.note-none { color: var(--muted); font-size: 13px; }
+
+/* Today's tests */
+.test-list { list-style: none; margin: 0; padding: 0; }
+.test { display: flex; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--border); }
+.test:first-child { border-top: none; }
+.test-time { font-weight: 700; color: var(--blue-dark); white-space: nowrap; }
+.empty { padding: 18px; color: var(--muted); }

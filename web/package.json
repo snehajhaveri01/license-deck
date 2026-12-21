@@ -10,10 +10,10 @@
     "db:seed": "node --env-file-if-exists=.env --import tsx data/seed.ts",
     "db:migrate": "node --env-file-if-exists=.env --import tsx ../db/migrate.ts",
     "samples:generate": "python3 ../scripts/generate-sample-documents.py"
-},
+  },
   "dependencies": {
     "motion": "^15.0.3",
-    "next": "15.1.6",
+    "next": "^15.5.31",
     "pg": "8.13.1",
     "react": "19.0.0",
     "react-dom": "19.0.0"

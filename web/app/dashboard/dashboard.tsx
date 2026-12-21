@@ -60,7 +60,9 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
   return (
     <>
       <main className="page">
-        <p className="demo-note">{t.demoNote}</p>
+        <header className="page-heading">
+          <div><p className="eyebrow">{t.subtitle}</p><h1>{t.dashboardNav}</h1><p className="page-lede">{t.demoNote}</p></div>
+        </header>
 
         <section className="stats">
           <div className="stat primary">

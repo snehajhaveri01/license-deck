@@ -291,6 +291,9 @@ The production build passed on 21 Dec 2026 after the AI review integration.
 ## UI decisions
 
 - Use the existing global CSS and English/Gujarati dictionaries; do not add a component library.
+- Use a shared civic design system: deep navy officer navigation, powder-blue and cool off-white page surfaces, white content panels, restrained cobalt actions, fine borders and subtle shadows. Keep the public/applicant experience on the same palette and type scale.
+- Keep officer navigation in a responsive left sidebar on desktop and a compact top navigation on smaller screens. Keep the language control and sign-out available on every protected officer route.
+- Use responsive page headings, forms, cards, tables and status badges consistently; retain the existing data, action, error, empty and loading states.
 - Keep the pending application queue visually primary, with compact supporting counts and test list.
 - Use one status badge system across officer and applicant views. Badges distinguish officer-waiting statuses from applicant-waiting statuses by both colour and shape.
 - Use static skeletons for page loading and translated retry messaging for dashboard errors. Reduced-motion disables non-essential transitions.
@@ -298,13 +301,14 @@ The production build passed on 21 Dec 2026 after the AI review integration.
 - Keep layouts flexible on small screens and allow Gujarati text to wrap instead of clipping it.
 - Add motion only to the requested short, meaningful interactions. Leave out decorative and continuous animation so the review workflow stays calm.
 - The AI endpoint returns its checks together. Show a single honest in-progress state and reveal the returned evidence together; do not simulate separate server progress.
-- Use Motion for the requested brief counter and saved-message feedback only; use native range and dialog elements for keyboard-operated photo comparison and zoom.
-- Keep one officer header and language state in the protected dashboard layout so dashboard-to-review navigation does not remount or flash the header.
-- Keep photo comparison labels short at the image edge; retain the full translated photo names in document captions for narrow screens.
+- Use Motion for the requested brief counter and saved-message feedback only; use a native dialog for keyboard-operable image zoom.
+- Keep one officer shell and language state in the protected dashboard layout so dashboard-to-review navigation does not remount or flash navigation.
+- Show previous and current applicant photos as separate labeled images side by side; do not use a slider for photo comparison.
+- Keep the AI check action in the main officer review action area and the evidence in the AI findings panel.
 - Show the pending officer queue and all-applications view as Queue / All tabs in one applications panel, so the same applications are not displayed in two stacked lists. Keep all-status, licence-type, search and sort filters in the All tab.
 - Label the `awaiting_slot` filter as “Approved · Awaiting slot” because approve is a transition into that existing workflow status, not a separate status.
 - Keep applicant tracking on public `LD-...` IDs. Use sample ID, matching sample phone and demo OTP in translated placeholders; numeric `#id` values remain officer-facing internal references.
-- Align the review page to the shared header container; use a consistent two-column details/AI area and full-width documents/history sections.
+- Use a consistent two-column details/AI area and full-width documents/history sections on wide review layouts, collapsing to one column on narrow screens.
 
 ## Rules for anyone editing this repo
 

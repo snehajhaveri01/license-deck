@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import en from "../../languages/en.json";
 import gu from "../../languages/gu.json";
 import { submitApplication, type ApplicationFormState } from "./actions";
+import { isFileWithinUploadLimit } from "../../lib/upload-limits";
 
 const dictionaries = { en, gu };
 const initial: ApplicationFormState = { error: null };
@@ -37,8 +38,8 @@ export default function ApplicationForm({ enabled }: { enabled: boolean }) {
           </div>
           <label>{f.address}<textarea name="address" autoComplete="street-address" rows={3} maxLength={1000} required /></label>
           <label>{f.licence}<select name="licenceType" defaultValue="learner" required><option value="learner">{t.learner}</option><option value="permanent">{t.permanent}</option></select></label>
-          <label>{f.photo}<span className="field-help">{f.photoHelp}</span><input name="photo" type="file" accept="image/jpeg,image/png" required /></label>
-          <label>{f.aadhaar}<span className="field-help">{f.aadhaarHelp}</span><input name="aadhaar" type="file" accept="image/jpeg,image/png,application/pdf" required /></label>
+          <label>{f.photo}<span className="field-help">{f.photoHelp}</span><input name="photo" type="file" accept="image/jpeg,image/png" required onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.setCustomValidity(file && !isFileWithinUploadLimit(file, "photo") ? f.errors.photo : ""); }} /></label>
+          <label>{f.aadhaar}<span className="field-help">{f.aadhaarHelp}</span><input name="aadhaar" type="file" accept="image/jpeg,image/png,application/pdf" required onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.setCustomValidity(file && !isFileWithinUploadLimit(file, "aadhaar") ? f.errors.aadhaar : ""); }} /></label>
           {state.error && <p className="decision-error" role="alert">{f.errors[state.error as keyof typeof f.errors] ?? f.errors.save_failed}</p>}
           <p className="application-privacy">{f.privacy}</p>
           <button className="landing-primary" type="submit" disabled={pending}>{pending ? f.saving : f.submit}</button>

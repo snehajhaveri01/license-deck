@@ -18,7 +18,7 @@ This runbook describes the three services without choosing a hosting vendor. A h
    DATABASE_URL='postgresql://…' PGSSL=true ALLOW_WORKING_DB_MIGRATIONS=true npm run db:migrate
    ```
 
-4. Verify `SELECT count(*) FROM schema_migrations;`, `SELECT count(*) FROM applications;`, and `SELECT count(*) FROM application_events;` before connecting the web service. A freshly seeded demo should show four migrations, 20 applications and 53 events.
+4. Verify `SELECT count(*) FROM schema_migrations;`, `SELECT count(*) FROM applications;`, and `SELECT count(*) FROM application_events;` before connecting the web service. After applying all migrations, a seeded demo should show five migrations, 20 applications and 53 events.
 
 ## 2. Deploy the AI service
 
@@ -45,11 +45,14 @@ Tesseract OCR needs both the Python `pytesseract` wrapper and the system Tessera
    - `AI_SERVICE_URL`: private FastAPI service URL
    - `OFFICER_DEMO_USERNAME` and `OFFICER_DEMO_PASSWORD`: reviewer login
    - `OFFICER_SESSION_SECRET`: random secret of at least 32 characters
+   - `APPLICATION_SUBMISSION_ENABLED`: leave unset or `false` until the selected host's upload path has been verified with the 5 MB file limit
    - `FACE_MATCH_ENABLED=false` (until model files are approved)
    - `FACE_DETECTOR_MODEL` and `FACE_RECOGNITION_MODEL` only if face comparison is later approved and enabled
 
 4. Open `/`, sign in at `/login/officer`, open a synthetic application, and run AI checks. If the service is unavailable, the officer can still make the decision.
 5. Open `/track` and verify an application using its ID, registered phone, and the displayed demo OTP.
+
+Applicant photos accept JPG/PNG up to 5 MB. Aadhaar documents accept JPG/PNG/PDF up to 5 MB. Confirm the host accepts the request size with multipart overhead before enabling submission.
 
 ## Before deployment
 

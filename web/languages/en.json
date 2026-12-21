@@ -31,7 +31,7 @@
     "photo": "Applicant photo",
     "photoHelp": "JPG or PNG · maximum 5 MB",
     "aadhaar": "Aadhaar document",
-    "aadhaarHelp": "JPG, PNG or PDF · maximum 10 MB",
+    "aadhaarHelp": "JPG, PNG or PDF · maximum 5 MB",
     "privacy": "Your documents are stored securely with your application and are available only to you and authorized officers.",
     "submit": "Submit application",
     "saving": "Submitting…",
@@ -41,7 +41,7 @@
       "disabled": "New application submission is currently disabled.",
       "invalid": "Check the form fields and try again.",
       "photo": "Choose a valid JPG or PNG photo no larger than 5 MB.",
-      "aadhaar": "Choose a valid JPG, PNG, or PDF document no larger than 10 MB.",
+      "aadhaar": "Choose a valid JPG, PNG, or PDF document no larger than 5 MB.",
       "save_failed": "We could not submit the application. Please try again."
     }
   },

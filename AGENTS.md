@@ -45,7 +45,7 @@ Each design question should be settled in conversation before implementation. De
 - After submission, details are read-only except fields and documents explicitly requested for correction by an officer.
 - Return decisions can include multiple correction requests, each linked to the return event.
 - A successful submission provides an application ID and downloadable PDF receipt. Do not include document contents in the receipt.
-- Applicant photo uploads accept JPG/PNG up to 5 MB. Aadhaar uploads accept JPG/PNG/PDF up to 10 MB. Enforce type and size on the server.
+- Applicant photo uploads accept JPG/PNG up to 5 MB. Aadhaar uploads accept JPG/PNG/PDF up to 5 MB. Enforce type and size on both client and server.
 - Store uploaded document bytes in PostgreSQL. This keeps files with application data but increases database size and backup time.
 - Use fictional records and synthetic faces/documents only.
 
@@ -123,7 +123,7 @@ The single source of truth is `web/lib/workflow.ts`.
 - Which licensed YuNet/SFace model files to source and configure for face comparison; the feature remains off by default until that is done.
 - Where the PostgreSQL database is hosted for deployment.
 - Whether to add a "missed entry" flag for driving tests whose date has passed with no result entered.
-- How Vercel will accept the 10 MB Aadhaar upload limit when applicant submission is deployed; submission stays disabled until this is decided.
+- Verify the deployment upload path for 5 MB applicant uploads; submission stays disabled until this is verified.
 
 ### Examination slot management
 
@@ -134,7 +134,7 @@ The single source of truth is `web/lib/workflow.ts`.
 - Learner MCQ has 15 safety questions and passes at 9 correct. Answer keys remain server-side.
 - The driving test result is recorded by an officer as pass, score fail, or did not attend.
 - Applicant receipt uses a print view and the browser's Save as PDF option; document contents are excluded.
-- Applicant submission is gated behind `APPLICATION_SUBMISSION_ENABLED=true` and defaults to off because the Vercel request body limit is below the 10 MB Aadhaar upload limit. No chunked upload decision has been made.
+- Applicant submission is gated behind `APPLICATION_SUBMISSION_ENABLED=true` and defaults to off until the hosting path for up to 5 MB uploads is verified. No chunked upload decision has been made.
 
 ### Officer login decision
 
@@ -271,7 +271,7 @@ Implemented locally:
 - No deployment was performed.
 
 **Priority 2: applicant submission deployment gate**
-- Decide a hosting path that accepts the 10 MB Aadhaar upload limit, then enable `APPLICATION_SUBMISSION_ENABLED` only after verifying it.
+- Verify a hosting path that accepts 5 MB applicant uploads, then enable `APPLICATION_SUBMISSION_ENABLED` only after verifying it.
 - Configure hosted PostgreSQL, officer credentials, session secret and AI URL in the deployment secret store.
 - Build and smoke-test the AI container on the selected host; Docker is unavailable in this environment.
 

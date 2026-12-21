@@ -2,7 +2,7 @@
 
 A bilingual driving licence application tracking platform for applicants and RTO officers. Applicants can track an existing application. Officers review applications with AI assistance and always make the final decision.
 
-> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, correction/resubmission, exam slot booking and exam results are implemented. Applicant submission, uploads and a print receipt are implemented but disabled by default while the hosting limit for 10 MB Aadhaar uploads is undecided. Four migrations are applied locally; the seeded database has 20 applications, 53 events, a queue of 7 and three Gujarati-language applicants.
+> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, correction/resubmission, exam slot booking and exam results are implemented. Applicant submission, uploads and a print receipt are implemented but disabled by default until the hosting upload path is verified. Applicant photographs and Aadhaar documents allow JPG/PNG (plus PDF for Aadhaar), each up to 5 MB. Five migrations are defined; the seeded database has 20 applications, 53 events, a queue of 7 and three Gujarati-language applicants.
 
 ## The problem
 
@@ -17,7 +17,7 @@ I took the learner licence exam myself, which is why the exam rules (15 question
 
 ## V1 experiences
 
-The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can verify access to an existing application, view its status and event history, respond to requested corrections, and book an exam slot. Application submission is available in code but gated off by default until the 10 MB upload hosting path is decided.
+The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can verify access to an existing application, view its status and event history, respond to requested corrections, and book an exam slot. Application submission is available in code but gated off by default until the hosting path for uploads up to 5 MB is verified.
 
 An officer will be able to:
 
@@ -127,7 +127,9 @@ licence-desk/
 
 ## How to run locally
 
-Use Node.js 22.9 or newer. Run all web npm commands from `web/`. For a new checkout, copy `web/.env.example` to `web/.env` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments set the same variables in the host's environment settings. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Set `APPLICATION_SUBMISSION_ENABLED=true` only after the hosting path can accept the 10 MB Aadhaar upload limit; the default is off. Applicant tracking, correction/resubmission, slot booking and exam result flows are implemented.
+Use Node.js 22.9 or newer. Run all web npm commands from `web/`. For a new checkout, copy `web/.env.example` to `web/.env` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments set the same variables in the host's environment settings. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Set `APPLICATION_SUBMISSION_ENABLED=true` only after verifying the hosting path accepts the 5 MB upload limit; the default is off. Applicant tracking, correction/resubmission, slot booking and exam result flows are implemented.
+
+Run `npm run test:uploads` from `web/` to check client and server upload validation at the 5 MiB boundary.
 
 ```sh
 cd web

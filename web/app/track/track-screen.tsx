@@ -10,6 +10,7 @@ import type { ExamSlot } from "../../lib/database";
 import { DEMO_OTP } from "../../lib/demo-otp";
 import { applicantBookExamSlot, submitApplicantCorrections, submitLearnerMcq, verifyApplicant, logoutApplicant } from "./actions";
 import { LEARNER_MCQ_IDS } from "../../lib/mcq-questions";
+import { isFileWithinUploadLimit } from "../../lib/upload-limits";
 import StatusBadge from "../../components/status-badge";
 
 const dictionaries = { en, gu };
@@ -96,8 +97,8 @@ export default function ApplicantTrack({ application, slots, submitted }: { appl
               {request.fieldKey === "email" && <label>{t.applicationForm.email}<input name="email" type="email" defaultValue={application.email} required /></label>}
               {request.fieldKey === "address" && <label>{t.applicationForm.address}<textarea name="address" rows={3} defaultValue={application.address} required /></label>}
               {request.fieldKey === "licence_type" && <label>{t.applicationForm.licence}<select name="licence_type" defaultValue={application.licenceType} required><option value="learner">{t.learner}</option><option value="permanent">{t.permanent}</option></select></label>}
-              {request.fieldKey === "photo" && <label>{t.applicationForm.photo}<span className="field-help">{t.applicationForm.photoHelp}</span><input name="photo" type="file" accept="image/jpeg,image/png" required /></label>}
-              {request.fieldKey === "aadhaar" && <label>{t.applicationForm.aadhaar}<span className="field-help">{t.applicationForm.aadhaarHelp}</span><input name="aadhaar" type="file" accept="image/jpeg,image/png,application/pdf" required /></label>}
+              {request.fieldKey === "photo" && <label>{t.applicationForm.photo}<span className="field-help">{t.applicationForm.photoHelp}</span><input name="photo" type="file" accept="image/jpeg,image/png" required onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.setCustomValidity(file && !isFileWithinUploadLimit(file, "photo") ? t.applicationForm.errors.photo : ""); }} /></label>}
+              {request.fieldKey === "aadhaar" && <label>{t.applicationForm.aadhaar}<span className="field-help">{t.applicationForm.aadhaarHelp}</span><input name="aadhaar" type="file" accept="image/jpeg,image/png,application/pdf" required onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.setCustomValidity(file && !isFileWithinUploadLimit(file, "aadhaar") ? t.applicationForm.errors.aadhaar : ""); }} /></label>}
             </div>)}
             {correctionMessage && <p className="decision-sent" role="status">{correctionMessage}</p>}
             <button className="landing-primary" type="submit">{t.applicant.correctionForm.submit}</button>

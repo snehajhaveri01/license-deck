@@ -22,6 +22,7 @@
   "noteMany": "+{n} more",
   "none": "None",
   "language": "Language",
+  "ui": { "loading": "Loading applications…", "errorTitle": "We could not load the dashboard", "errorMessage": "Your work is safe. Try loading the dashboard again.", "retry": "Try again" },
   "home": {
     "serviceLabel": "Driving licence services",
     "title": "Apply for your driving licence with a clearer next step.",

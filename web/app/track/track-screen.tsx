@@ -7,6 +7,7 @@ import gu from "../../languages/gu.json";
 import type { SampleApplication } from "../../data/sample-application";
 import { DEMO_OTP } from "../../lib/demo-otp";
 import { verifyApplicant, logoutApplicant } from "./actions";
+import StatusBadge from "../../components/status-badge";
 
 const dictionaries = { en, gu };
 type Lang = "en" | "gu";
@@ -53,7 +54,7 @@ export default function ApplicantTrack({ application }: { application: SampleApp
       </> : <>
         <div className="review-heading">
           <div><p className="eyebrow">{t.applicant.applicationCode}: {application.applicationCode}</p><h1>{application.applicantName}</h1></div>
-          <span className="pill">{t.status[application.status]}</span>
+          <StatusBadge status={application.status} label={t.status[application.status]} />
         </div>
         <section className="card applicant-feedback">
           <div className="card-head"><h2 className="card-title">{t.applicant.feedback}</h2></div>

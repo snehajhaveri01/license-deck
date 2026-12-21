@@ -8,6 +8,7 @@ import gu from "../../../languages/gu.json";
 import type { SampleApplication } from "../../../data/sample-application";
 import { recordOfficerDecision, runAiChecks } from "./actions";
 import { logoutOfficer } from "../../login/actions";
+import StatusBadge from "../../../components/status-badge";
 
 const dictionaries = { en, gu };
 type Lang = "en" | "gu";
@@ -93,7 +94,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
       <Link className="back-link" href="/dashboard">← {t.review.back}</Link>
       <div className="review-heading">
         <div><p className="eyebrow">{t.review.application} #{a.id}</p><h1>{a.applicantName}</h1></div>
-        <span className="pill">{t.status[a.status]}</span>
+        <StatusBadge status={a.status} label={t.status[a.status]} />
       </div>
       {saveError && <p className="decision-error" role="alert">{t.review.errors[saveError as keyof typeof t.review.errors]}</p>}
       <div className="review-grid">
@@ -130,7 +131,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
           <div className="card-head"><h2 className="card-title">{t.review.aiEvidence}</h2><p className="card-hint">{t.review.aiReminder}</p></div>
           {(a.status === "submitted" || a.status === "processing") && <div className="ai-actions">
             <button type="button" className="decision-button secondary" disabled={aiRunning} onClick={runChecks}>{aiRunning ? t.review.ai.running : t.review.ai.run}</button>
-            {aiRunning && <p className="ai-waking" role="status">{t.review.ai.waking}</p>}
+            {aiRunning && <div className="ai-progress" role="status" aria-live="polite"><p className="ai-waking">{t.review.ai.waking}</p><div className="progress-track" aria-hidden="true"><span /></div></div>}
             {aiError && <p className="decision-error" role="alert">{t.review.ai.errors[aiError as keyof typeof t.review.ai.errors] ?? t.review.ai.errors.unavailable}</p>}
           </div>}
           {a.aiFlags.length ? <ul className="evidence-list">{a.aiFlags.map((flag, i) => <li key={i}>{t.review.aiFlags[flag as keyof typeof t.review.aiFlags] ?? flag}</li>)}</ul> : <p className="empty">{t.review.noFlags}</p>}

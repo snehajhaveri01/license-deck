@@ -8,6 +8,7 @@ import Link from "next/link";
 import { logoutOfficer } from "../login/actions";
 import { DEMO_NOW, daysWaiting, officerQueue, todaysDrivingTests, waitingOnApplicant } from "../../lib/queue";
 import { isFinished } from "../../lib/workflow";
+import StatusBadge from "../../components/status-badge";
 
 type Lang = "en" | "gu";
 const dictionaries = { en, gu };
@@ -114,9 +115,7 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
                           </td>
                           <td>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
                           <td>
-                            <span className={a.status === "processing" ? "pill dark" : "pill"}>
-                              {t.status[a.status]}
-                            </span>
+                            <StatusBadge status={a.status} label={t.status[a.status]} />
                           </td>
                           <td>
                             <span className={d >= OLD_AFTER_DAYS ? "waiting old" : "waiting"}>{dayText(d)}</span>

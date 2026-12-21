@@ -21,6 +21,7 @@ interface ApplicationRow extends QueryResultRow {
   phone: string;
   email: string;
   date_of_birth: Date | string;
+  birth_date_text: string;
   address: string | null;
   licence_type: "learner" | "permanent";
   status: Status;
@@ -51,10 +52,6 @@ interface EventRow extends QueryResultRow {
 }
 
 const iso = (value: Date | string) => value instanceof Date ? value.toISOString() : value;
-const dateOnly = (value: Date | string) => value instanceof Date
-  ? value.toISOString().slice(0, 10)
-  : value;
-
 export type OfficerDecisionAction = "approve" | "return" | "reject";
 type DecisionFailure = "not_found" | "invalid_transition" | "reason_required" | "save_failed";
 type DecisionResult = { ok: true } | { ok: false; error: DecisionFailure };
@@ -86,7 +83,7 @@ function mapApplication(row: ApplicationRow, events: AppEvent[]): SampleApplicat
     applicantLanguage: row.applicant_language,
     phone: row.phone,
     email: row.email,
-    dateOfBirth: dateOnly(row.date_of_birth),
+    dateOfBirth: row.birth_date_text,
     address: row.address ?? "",
     licenceType: row.licence_type,
     status: row.status,
@@ -142,7 +139,7 @@ export async function saveAiAnalysis(applicationId: number, analysis: AiAnalysis
 
 export async function getApplications(): Promise<SampleApplication[]> {
   const [applications, history] = await Promise.all([
-    db.query<ApplicationRow>("SELECT * FROM applications ORDER BY queue_since ASC"),
+    db.query<ApplicationRow>("SELECT *, date_of_birth::text AS birth_date_text FROM applications ORDER BY queue_since ASC"),
     db.query<EventRow>("SELECT * FROM application_events ORDER BY created_at ASC, id ASC"),
   ]);
   const eventsByApplication = new Map<number, AppEvent[]>();
@@ -155,7 +152,7 @@ export async function getApplications(): Promise<SampleApplication[]> {
 }
 
 export async function getApplication(id: number): Promise<SampleApplication | undefined> {
-  const result = await db.query<ApplicationRow>("SELECT * FROM applications WHERE id = $1", [id]);
+  const result = await db.query<ApplicationRow>("SELECT *, date_of_birth::text AS birth_date_text FROM applications WHERE id = $1", [id]);
   const row = result.rows[0];
   if (!row) return undefined;
   const history = await db.query<EventRow>(
@@ -170,7 +167,7 @@ export async function getApplicationByCodeAndPhone(
   phone: string,
 ): Promise<SampleApplication | undefined> {
   const result = await db.query<ApplicationRow>(
-    "SELECT * FROM applications WHERE application_code = $1 AND phone = $2",
+    "SELECT *, date_of_birth::text AS birth_date_text FROM applications WHERE application_code = $1 AND phone = $2",
     [applicationCode, phone],
   );
   const row = result.rows[0];

@@ -113,6 +113,7 @@ The single source of truth is `web/lib/workflow.ts`.
 - A face-comparison model.
 - Plain code for the remaining checks.
 - Gujarati and English through the existing i18n dictionaries.
+- The existing dictionaries are `web/languages/en.json` and `web/languages/gu.json`; keep using them rather than introducing a second `web/i18n` directory.
 
 ### Open decisions
 
@@ -171,8 +172,7 @@ The single source of truth is `web/lib/workflow.ts`.
 - Forward-only applicant foundation migration and `npm run db:migrate` added; migrations refuse the working database unless separately reviewed and explicitly allowed.
 - Migration tested on a separate disposable database: all 20 application rows, 53 event rows, and queue count 7 were preserved; repeated migration was a no-op; event edits were blocked.
 - The migration test database was dropped. The reviewed additive migration was also applied to the working `licence_desk` database; verification confirmed it still has 20 applications, 53 events, and queue count 7. The destructive seed script was not run against it.
-- Migrations `001_applicant_portal_foundation.sql` and `002_applicant_sessions.sql` were tested together on a disposable seeded database. Applicant session insertion and revocation were verified there, and the disposable database was dropped. Both migrations are applied to the working database; read-only verification confirmed 20 applications, 53 events, queue count 7, and two recorded migrations. The destructive seed script was not run against it.
-- Migration `003_applicant_language.sql` was tested on a disposable database and applied to the working database. It defaults existing records to English and allows only `en`/`gu`; verification confirmed 20 applications, 53 events and queue count 7 remain.
+- Migrations `001_applicant_portal_foundation.sql`, `002_applicant_sessions.sql`, and `003_applicant_language.sql` were tested together on disposable seeded databases and applied to the working database. Applicant sessions/revocation were exercised; existing applications default to English; only `en`/`gu` are allowed. Read-only verification confirmed 20 applications, 53 events, queue count 7, and three recorded migrations. Disposable databases were dropped; the destructive seed script was not run against the working database.
 - Successfully loaded 20 synthetic applications and 53 application events.
 - Verified officer queue count: 7.
 - AI findings stored in the `ai_flags` column.
@@ -207,6 +207,9 @@ The single source of truth is `web/lib/workflow.ts`.
 - OCR, photo-sharpness, name/DOB checks and previous-photo sharpness comparison are served by `ai-service`.
 - The face-match adapter is off by default and returns an unavailable reason if disabled, model files are absent, or either image has no face.
 - `/health` and `/analyze` passed local HTTP smoke checks using synthetic cards/photos. OCR returned only the final four Aadhaar digits. TypeScript and the production build pass.
+- Full local Chrome E2E passed against a disposable PostgreSQL database: officer login, dashboard, AI analysis, approve, return, reject, AI suggestion/officer choice history, applicant verification/tracking and sign-out. The disposable database was dropped; the working database was not changed.
+- The same E2E run confirmed that an AI recommendation does not force the officer's choice: all three sample AI suggestions were `approve`, and the officer independently approved, returned, and rejected the three applications.
+- Date-only values are selected from PostgreSQL as `YYYY-MM-DD` text so Node timezone conversion cannot shift the DOB by one day.
 
 ### V1 applicant and public experience status
 
@@ -236,18 +239,21 @@ Not implemented yet:
 - #2 has the documented minor name mismatch, #20 has the documented DOB mismatch, #4/#9 photos are blurred, and #3 has a blurred earlier photo plus a sharper resubmission.
 - All 20 cards were checked with OCR; only the intended #2 name and #20 DOB mismatches appeared. The photo blur and #3 sharpness comparison were checked.
 
+**Deployment preparation**
+- `DEPLOY.md` documents database migration, web and AI service steps without selecting a vendor or deploying.
+- Package scripts read `.env` only when it exists, allowing hosted environment variables to work without a committed or uploaded `.env` file.
+- The AI Dockerfile is implemented but not built locally because Docker is not installed in this environment.
+
 **Latest technical fix**
-- Database birth-date values are converted to strings to prevent a React rendering error.
-- TypeScript passes.
-- `/dashboard/5` has been opened and reviewed successfully in the browser.
+- Date-only values remain `YYYY-MM-DD` across PostgreSQL reads, avoiding both React rendering errors and timezone day shifts.
+- `npm run typecheck` and `npm run build` pass.
 
 ### Not done
 
-**Priority 1: local end-to-end and deployment readiness**
-- Run the requested officer/applicant local end-to-end flow with PostgreSQL and FastAPI.
-- Add `DEPLOY.md` with exact web, database and AI service steps; do not deploy in this phase.
-- Configure reviewer credentials and a signing secret through environment variables.
-- Verify the AI Docker image and finalize README local setup.
+**Priority 1: remaining deployment readiness**
+- Build and verify the AI Docker image; Docker is not installed locally.
+- Configure permanent reviewer credentials and signing secret through the chosen host's secret store.
+- Select hosting providers before performing any deployment; no deployment was performed.
 
 **Priority 2: applicant and exam workflow**
 - Add applicant slot selection and score-failure rebooking.

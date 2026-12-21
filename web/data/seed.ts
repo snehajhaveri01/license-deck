@@ -25,9 +25,11 @@ async function main() {
 
     await client.query(`
       DROP VIEW IF EXISTS officer_queue;
-      DROP TABLE IF EXISTS schema_migrations, correction_requests, application_documents,
+      DROP TABLE IF EXISTS schema_migrations, applicant_sessions, correction_requests, application_documents,
         application_events, applications, exam_slots, officers CASCADE;
       DROP TYPE IF EXISTS application_status, licence_type;
+      DROP FUNCTION IF EXISTS require_return_event_for_correction();
+      DROP FUNCTION IF EXISTS prevent_application_event_mutation();
     `);
 
     const schema = fs.readFileSync(path.resolve(process.cwd(), "db/schema.sql"), "utf8");

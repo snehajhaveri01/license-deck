@@ -2,7 +2,7 @@
 
 A bilingual driving licence application platform for applicants and RTO officers. Applicants can apply, track their application and respond to correction requests. Officers review applications with AI assistance and always make the final decision.
 
-> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking and AI review checks are implemented. Three migrations are applied locally; the database still has 20 applications, 53 events, and a queue of 7. Applicant submission/corrections and synthetic review documents remain to be built.
+> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, AI review checks and synthetic review documents are implemented. Three migrations are applied locally; the database still has 20 applications, 53 events, and a queue of 7. Applicant submission and correction/resubmission remain to be built.
 
 ## The problem
 
@@ -128,7 +128,7 @@ licence-desk/
 
 ## How to run locally
 
-The web app expects a root `.env` file. Start from `.env.example` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Next.js development, build and start scripts load this file. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
+Use Node.js 22.9 or newer. The web app reads a root `.env` file when one exists; copy `.env.example` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments can set the same variables directly. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
 
 ```sh
 npm install
@@ -151,7 +151,9 @@ The synthetic review files are reproducible with `npm run samples:generate`. The
 
 **Seed safety:** `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
 
-The production build and `npm run typecheck` completed successfully on 21 Dec 2026. `/health` and `/analyze` were checked locally with synthetic test images.
+For an empty disposable database, set its `DATABASE_URL` in `.env`, then run `npm run db:seed` followed by `npm run db:migrate`. Never run the seed command against a database with data you want to keep.
+
+The production build and `npm run typecheck` completed successfully on 21 Dec 2026. `/health` and `/analyze` were checked locally with synthetic test images. The officer/applicant browser flow was also exercised against a disposable database; the working database retained 20 applications, 53 events and a queue of 7. The AI Docker image was not built locally because Docker is unavailable in this environment.
 
 ## Live demo
 

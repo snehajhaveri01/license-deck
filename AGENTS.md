@@ -107,6 +107,8 @@ The single source of truth is `web/lib/workflow.ts`.
 ### Stack
 
 - Next.js 15.
+- The Next.js application is a self-contained npm project rooted at `web/`. Run `npm install`, `npm run typecheck`, `npm run build`, `npm run db:seed`, and `npm run db:migrate` from that directory.
+- `web/package.json`, `web/package-lock.json`, `web/next.config.ts`, `web/tsconfig.json`, and `web/.env.example` belong to the web app. Vercel Root Directory is `web`.
 - Python with FastAPI.
 - PostgreSQL.
 - OCR.
@@ -163,14 +165,15 @@ The single source of truth is `web/lib/workflow.ts`.
 - Next.js 15.1.6 project setup.
 - Local PostgreSQL 19 installation and pgAdmin 4 configuration.
 - Local `licence_desk` database created.
-- Root `.env` configured and loaded through the project scripts.
+- `web/.env` is local and ignored by Git; `web/.env.example` documents the required web and database variables.
+- Web npm commands and database scripts run from `web/`. The seed reads shared schema at `../db/schema.sql`; the migration runner reads `../db/migrations/`.
 
 **Database**
 - `db/schema.sql` implemented.
 - Main tables: `applications`, `application_events`, and `officers`.
-- Seed script configured through `npm run db:seed`.
-- `npm run db:seed` refuses the working database name `licence_desk`.
-- Forward-only applicant foundation migration and `npm run db:migrate` added; migrations refuse the working database unless separately reviewed and explicitly allowed.
+- Seed script configured through `npm run db:seed` from `web/`.
+- The seed script refuses the working database name `licence_desk`.
+- Forward-only applicant migrations are run with `npm run db:migrate` from `web/`; migrations refuse the working database unless separately reviewed and explicitly allowed.
 - Migration tested on a separate disposable database: all 20 application rows, 53 event rows, and queue count 7 were preserved; repeated migration was a no-op; event edits were blocked.
 - The migration test database was dropped. The reviewed additive migration was also applied to the working `licence_desk` database; verification confirmed it still has 20 applications, 53 events, and queue count 7. The destructive seed script was not run against it.
 - Migrations `001_applicant_portal_foundation.sql`, `002_applicant_sessions.sql`, and `003_applicant_language.sql` were tested together on disposable seeded databases and applied to the working database. Applicant sessions/revocation were exercised; existing applications default to English; only `en`/`gu` are allowed. Read-only verification confirmed 20 applications, 53 events, queue count 7, and three recorded migrations. Disposable databases were dropped; the destructive seed script was not run against the working database.
@@ -199,7 +202,7 @@ The single source of truth is `web/lib/workflow.ts`.
 - Return and reject require a reason.
 - Decisions are submitted through a Next.js Server Action and saved with their event in one PostgreSQL transaction.
 - The transaction locks and checks the current database status through `web/lib/workflow.ts`; return increments `return_count`.
-- Demo officer ID `1` is recorded for audit events. Shared demo officer login is implemented at `/login/officer`, with credentials and signing secret read from `.env`; dashboard routes use the agreed 8-hour signed HttpOnly session. Reviewer credentials still need to be configured for a demo.
+- Demo officer ID `1` is recorded for audit events. Shared demo officer login is implemented at `/login/officer`, with credentials and signing secret read from `web/.env`; dashboard routes use the agreed 8-hour signed HttpOnly session. Hosting credentials must be configured separately in the deployment environment.
 - On success, the review page refreshes from PostgreSQL and stays open; errors keep the entered reason visible.
 - Verified approve, return, reject, invalid transition, failed-event rollback, concurrent decisions, and reloaded review-page output against a separately created and seeded disposable PostgreSQL database.
 - The disposable database was dropped after verification; the working `licence_desk` database was not used for decision tests.
@@ -242,7 +245,7 @@ Not implemented yet:
 
 **Deployment preparation**
 - `DEPLOY.md` documents database migration, web and AI service steps without selecting a vendor or deploying.
-- Package scripts read `.env` only when it exists, allowing hosted environment variables to work without a committed or uploaded `.env` file.
+- Web scripts use `web/.env` only when it exists, allowing hosted environment variables to work without a committed or uploaded `.env` file.
 - The AI Dockerfile is implemented but not built locally because Docker is not installed in this environment.
 
 **Latest technical fix**
@@ -316,7 +319,7 @@ To continue the work:
 
 1. Read `README.md`, then this file.
 2. Read `db/schema.sql`, `db/migrations/`, and `web/lib/workflow.ts`. Together they define the data model and allowed moves.
-3. Inspect `db/migrate.ts`, `web/lib/database.ts`, and the current dashboard and review routes.
+3. Run web commands from `web/`; inspect `../db/migrate.ts`, `lib/database.ts`, and the current dashboard and review routes.
 4. Check the current status and pick the next unfinished item.
 5. Before making a design choice that is not in the decisions log, ask the owner.
 6. Record the owner's decision here before implementing it.

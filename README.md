@@ -120,7 +120,12 @@ licence-desk/
 ├── AGENTS.md        # how this project is built and how to hand it off
 ├── docs/
 ├── db/              # base schema and forward-only migrations
-├── web/             # Next.js dashboard
+├── web/             # self-contained Next.js app and npm project
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── next.config.ts
+│   ├── tsconfig.json
+│   ├── .env.example
 │   ├── lib/workflow.ts
 │   ├── data/sample-application.ts
 │   ├── languages/   # English and Gujarati UI strings
@@ -130,30 +135,36 @@ licence-desk/
 
 ## How to run locally
 
-Use Node.js 22.9 or newer. The web app reads a root `.env` file when one exists; copy `.env.example` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments can set the same variables directly. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
+Use Node.js 22.9 or newer. Run all web npm commands from `web/`. For a new checkout, copy `web/.env.example` to `web/.env` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments set the same variables in the host's environment settings. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
 
 ```sh
+cd web
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-In a second terminal, install Python dependencies and start the AI service. Tesseract must also be installed on the host (`brew install tesseract` on macOS; the Dockerfile installs it in the container).
+In a second terminal, start the AI service from its own directory. Tesseract must also be installed on the host (`brew install tesseract` on macOS; the Dockerfile installs it in the container).
 
 ```sh
+cd ai-service
 python3 -m venv /tmp/licence-desk-ai
 source /tmp/licence-desk-ai/bin/activate
-pip install -r ai-service/requirements.txt
-cd ai-service
+pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
 The service URL defaults to `http://localhost:8000` in `.env.example`. Face comparison stays off unless `FACE_MATCH_ENABLED=true` and both model paths are configured. No model files or real face images are included.
 
-The synthetic review files are reproducible with `npm run samples:generate`. They include 20 masked demo identity cards and abstract placeholder portraits (not generated faces), deliberate #2/#20 mismatches, blurry #4/#9 photos, and old/new photos for resubmitted applications. All cards are visibly marked as samples and use masked numbers.
+The synthetic review files are reproducible with `npm run samples:generate` from `web/`. They include 20 masked demo identity cards and abstract placeholder portraits (not generated faces), deliberate #2/#20 mismatches, blurry #4/#9 photos, and old/new photos for resubmitted applications. All cards are visibly marked as samples and use masked numbers.
 
-**Seed safety:** `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
+**Seed safety:** run database scripts from `web/`. `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
 
-For an empty disposable database, set its `DATABASE_URL` in `.env`, then run `npm run db:seed` followed by `npm run db:migrate`. Never run the seed command against a database with data you want to keep.
+For an empty disposable database, set its `DATABASE_URL` in `web/.env`, then from `web/` run `npm run db:seed` followed by `npm run db:migrate`. Never run the seed command against a database with data you want to keep.
+
+## Vercel
+
+Set the Vercel **Root Directory** to `web`. Vercel will then install from `web/package-lock.json` and find the Next.js build output under `web/.next`. Add the environment variables listed above in Vercel's project settings; do not upload `web/.env`.
 
 The production build and `npm run typecheck` completed successfully on 21 Dec 2026. `/health` and `/analyze` were checked locally with synthetic test images. The officer/applicant browser flow was also exercised against a disposable database; the working database retained 20 applications, 53 events and a queue of 7. The AI Docker image was not built locally because Docker is unavailable in this environment.
 

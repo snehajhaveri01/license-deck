@@ -1,5 +1,5 @@
 // Loads the schema and the 20 sample applications into Postgres.
-// Usage: copy .env.example to .env, set DATABASE_URL, then run `npm run db:seed`.
+// Usage: from web/, copy .env.example to .env, set DATABASE_URL, then run `npm run db:seed`.
 // WARNING: this DROPS and recreates the Licence Desk tables.
 import { Client } from "pg";
 import fs from "node:fs";
@@ -32,7 +32,7 @@ async function main() {
       DROP FUNCTION IF EXISTS prevent_application_event_mutation();
     `);
 
-    const schema = fs.readFileSync(path.resolve(process.cwd(), "db/schema.sql"), "utf8");
+    const schema = fs.readFileSync(path.resolve(process.cwd(), "../db/schema.sql"), "utf8");
     await client.query(schema);
 
     // One demo officer

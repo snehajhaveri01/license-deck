@@ -8,6 +8,7 @@ This runbook describes the three services without choosing a hosting vendor. A h
 2. For a fresh, empty demo database only, load the synthetic records once. The seed script drops and recreates the Licence Desk tables, so never run it on a populated database:
 
    ```sh
+   cd web
    DATABASE_URL='postgresql://…' PGSSL=true npm run db:seed
    ```
 
@@ -35,8 +36,8 @@ Tesseract OCR needs both the Python `pytesseract` wrapper and the system Tessera
 
 ## 3. Deploy the web service
 
-1. Connect the repository to a Node.js host using Node 22.9 or newer.
-2. Set the build command to `npm ci && npm run build` and the start command to `npm start`.
+1. Connect the repository to a Node.js host using Node 22.9 or newer. For Vercel, set **Root Directory** to `web`; this is where the Next.js manifest and build output now live.
+2. Install and build from `web/`: `npm ci && npm run build`. For a self-hosted Node process, run `npm start` from `web/`.
 3. Set these host environment variables; do not upload or commit a `.env` file:
 
    - `DATABASE_URL`: hosted PostgreSQL connection URL

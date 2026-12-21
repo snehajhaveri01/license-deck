@@ -25,7 +25,7 @@ async function main() {
       )
     `);
 
-    const migrationDirectory = path.resolve(process.cwd(), "db/migrations");
+    const migrationDirectory = path.resolve(process.cwd(), "../db/migrations");
     const migrations = fs.readdirSync(migrationDirectory)
       .filter((file) => /^\d+_[a-z0-9_-]+\.sql$/i.test(file))
       .sort();

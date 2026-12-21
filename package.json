@@ -3,17 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-  "dev": "node --env-file-if-exists=.env ./node_modules/next/dist/bin/next dev web",
-  "build": "node --env-file-if-exists=.env ./node_modules/next/dist/bin/next build web",
-  "start": "node --env-file-if-exists=.env ./node_modules/next/dist/bin/next start web",
-  "typecheck": "tsc -p web/tsconfig.json --noEmit",
-  "db:seed": "node --env-file-if-exists=.env --import tsx web/data/seed.ts",
-  "db:migrate": "node --env-file-if-exists=.env --import tsx db/migrate.ts",
-  "samples:generate": "python3 scripts/generate-sample-documents.py"
-},
+    "dev": "node --env-file-if-exists=.env ./node_modules/next/dist/bin/next dev web",
+    "build": "node --env-file-if-exists=.env ./node_modules/next/dist/bin/next build web",
+    "start": "node --env-file-if-exists=.env ./node_modules/next/dist/bin/next start web",
+    "typecheck": "tsc -p web/tsconfig.json --noEmit",
+    "db:seed": "node --env-file-if-exists=.env --import tsx web/data/seed.ts",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx db/migrate.ts",
+    "samples:generate": "python3 scripts/generate-sample-documents.py"
+  },
   "dependencies": {
     "motion": "^15.0.3",
-    "next": "15.1.6",
+    "next": "15.1.11",
     "pg": "8.13.1",
     "react": "19.0.0",
     "react-dom": "19.0.0"

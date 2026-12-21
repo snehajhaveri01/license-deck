@@ -35,7 +35,6 @@ export default function Home() {
           <h1>{t.home.title}</h1>
           <p className="landing-lede">{t.home.description}</p>
           <div className="landing-actions">
-            <Link className="landing-primary" href="/apply">{t.home.apply}</Link>
             <Link className="landing-secondary" href="/track">{t.home.trackApplication}</Link>
           </div>
         </div>

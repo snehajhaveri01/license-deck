@@ -42,21 +42,20 @@
   "ui": { "loading": "Loading applications…", "errorTitle": "We could not load the dashboard", "errorMessage": "Your work is safe. Try loading the dashboard again.", "retry": "Try again" },
   "home": {
     "serviceLabel": "Driving licence services",
-    "title": "Apply for your driving licence with a clearer next step.",
-    "description": "Submit an application, follow its progress, and see what to do next. Officers review each application and make the final decision.",
-    "apply": "Start an application",
+    "title": "Track your application and see what to do next.",
+    "description": "Check your application status and see any next steps. Officers review each application and make the final decision.",
     "track": "Track an application",
     "trackApplication": "Track an application",
     "login": "Sign in",
     "backHome": "Back to home",
     "processTitle": "How the process works",
     "processSteps": {
-      "submit": "Submit your application and documents.",
-      "review": "An officer reviews the details and documents.",
-      "next": "Check your status for the next step or any requested corrections."
+      "submit": "Track an existing application.",
+      "review": "An officer reviews applications and records a decision.",
+      "next": "Check your status to see what to do next."
     },
     "applicantsTitle": "For applicants",
-    "applicantsText": "Apply online, track your application, and respond to any corrections requested by an officer.",
+    "applicantsText": "Track your application and see what to do next.",
     "officersTitle": "For officers",
     "officersText": "Review applications, see supporting evidence, and record decisions with a clear history."
   },

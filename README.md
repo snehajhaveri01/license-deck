@@ -1,6 +1,6 @@
 # Licence Desk
 
-A bilingual driving licence application platform for applicants and RTO officers. Applicants can apply, track their application and respond to correction requests. Officers review applications with AI assistance and always make the final decision.
+A bilingual driving licence application tracking platform for applicants and RTO officers. Applicants can track an existing application. Officers review applications with AI assistance and always make the final decision.
 
 > **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, AI review checks and synthetic review documents are implemented. Four migrations are applied locally; the database has 20 applications, 53 events, a queue of 7, and three Gujarati-language applicants. Applicant submission and correction/resubmission remain to be built.
 
@@ -17,7 +17,7 @@ I took the learner licence exam myself, which is why the exam rules (15 question
 
 ## V1 experiences
 
-The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can currently verify access to an existing application and view its status, feedback, and event history. New application submission and responses to corrections remain to be implemented.
+The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can verify access to an existing application and view its status, feedback, and event history. New application submission and document uploads are outside the MVP.
 
 An officer will be able to:
 
@@ -27,19 +27,10 @@ An officer will be able to:
 - Record driving test results, including no-shows.
 - See the full history of every application.
 
-Applicants will be able to:
+Applicants can:
 
-- Submit a learner or permanent licence application through one common form.
-- Receive an application ID and downloadable PDF receipt.
-- Access an application with its ID, registered phone number and a fixed demo OTP. Applicant accounts and real SMS delivery are out of scope for V1.
-- Track status and history, respond to officer correction requests, and resubmit.
-- Select an examination slot and rebook after a score failure.
-
-After submission, application details are read-only except for the fields and documents an officer specifically requests to be corrected. Applicants cannot edit rejected applications.
-
-Application IDs use `LD-{APPLICANT_NAME}-{BIRTH_YEAR}`. Names are uppercased, spaces become hyphens, punctuation is removed, and a four-character uppercase alphanumeric suffix is added only if the ID collides. The ID does not include the full date of birth.
-
-The planned application form will validate uploads on the server. Applicant photos may be JPG or PNG up to 5 MB. Aadhaar documents may be JPG, PNG or PDF up to 10 MB. Uploaded file bytes will be stored in PostgreSQL. Synthetic files only; never use real Aadhaar documents or real faces.
+- Access an existing application with its ID, registered phone number and a fixed demo OTP. Applicant accounts and real SMS delivery are out of scope for V1.
+- Track application status and history.
 
 Applicant access uses the application ID, registered phone number, and demo OTP `123456`. The verification page displays the OTP with a demo-only note. Successful verification creates a PostgreSQL-backed session with a hashed random token; the session expires after 30 days and can be revoked at sign-out.
 
@@ -109,7 +100,6 @@ There is no pilot data yet, so no measured impact numbers are claimed. The metri
 - **Gujarati and English** through `web/languages/en.json` and `web/languages/gu.json`, with a language toggle. Applicant language is stored so correction drafts use the applicant's selected language; synthetic applications #5–#7 use Gujarati to make translated drafts visible in the demo.
 - **No RAG, no vision LLM** for the first version. OCR, a face-comparison model and plain code cover every check.
 - **Fake data only.** Sample names, phone numbers, faces and Aadhaar-style cards are all made up.
-- **Uploaded documents are stored in PostgreSQL.** The database will keep document versions so corrected uploads do not erase earlier evidence.
 - **Public application codes are separate from internal numeric database IDs.** Existing application/event relationships and officer routes can keep their internal IDs.
 
 ## Project structure

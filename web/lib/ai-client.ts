@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { getLatestStoredDocument } from "./database";
 
 export type AiSuggestion = "approve" | "return" | "reject" | "review";
 export type AiAnalysis = {
@@ -33,6 +34,15 @@ async function readSampleImage(url: string): Promise<{ bytes: Buffer; type: stri
   throw lastError ?? new Error("sample_document_unavailable");
 }
 
+async function readApplicationImage(url: string, expected: "photo" | "aadhaar"): Promise<{ bytes: Buffer; type: string }> {
+  if (url.startsWith("/samples/")) return readSampleImage(url);
+  const match = /^\/api\/applications\/(\d+)\/documents\/(photo|aadhaar)$/.exec(url);
+  if (!match || match[2] !== expected) throw new Error("document_unavailable");
+  const document = await getLatestStoredDocument(Number(match[1]), expected);
+  if (!document || !["image/jpeg", "image/png"].includes(document.mimeType)) throw new Error("document_unsupported");
+  return { bytes: document.bytes, type: document.mimeType };
+}
+
 export async function analyzeApplicationDocuments(input: {
   photoUrl: string;
   aadhaarUrl: string;
@@ -43,8 +53,8 @@ export async function analyzeApplicationDocuments(input: {
   const serviceUrl = process.env.AI_SERVICE_URL?.replace(/\/$/, "");
   if (!serviceUrl) throw new Error("ai_service_unconfigured");
   const [photo, aadhaar, previous] = await Promise.all([
-    readSampleImage(input.photoUrl),
-    readSampleImage(input.aadhaarUrl),
+    readApplicationImage(input.photoUrl, "photo"),
+    readApplicationImage(input.aadhaarUrl, "aadhaar"),
     input.previousPhotoUrl ? readSampleImage(input.previousPhotoUrl) : Promise.resolve(undefined),
   ]);
 

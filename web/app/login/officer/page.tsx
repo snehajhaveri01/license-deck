@@ -12,6 +12,7 @@ const initialState = { error: null as string | null };
 
 export default function OfficerLoginPage() {
   const [lang, setLang] = useState<Lang>("en");
+  const [showPassword, setShowPassword] = useState(false);
   const [state, formAction, pending] = useActionState(loginOfficer, initialState);
   const t = dictionaries[lang];
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -35,7 +36,12 @@ export default function OfficerLoginPage() {
           <label htmlFor="officer-username">{t.auth.username}</label>
           <input id="officer-username" name="username" type="text" autoComplete="username" placeholder={t.auth.usernamePlaceholder} required />
           <label htmlFor="officer-password">{t.auth.password}</label>
-          <input id="officer-password" name="password" type="password" autoComplete="current-password" placeholder={t.auth.passwordPlaceholder} required />
+          <div className="password-field">
+            <input id="officer-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder={t.auth.passwordPlaceholder} required />
+            <button type="button" className="password-toggle" aria-pressed={showPassword} aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword} onClick={() => setShowPassword((visible) => !visible)}>
+              {showPassword ? t.auth.hidePassword : t.auth.showPassword}
+            </button>
+          </div>
           {state.error && <p className="decision-error" role="alert">{t.auth.errors[state.error as keyof typeof t.auth.errors]}</p>}
           <button className="landing-primary" type="submit" disabled={pending}>{pending ? t.auth.signingIn : t.auth.signIn}</button>
         </form>

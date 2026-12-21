@@ -3,11 +3,12 @@ import { cookies } from "next/headers";
 import { db } from "./database";
 
 const COOKIE_NAME = "licence_desk_applicant_session";
+const SUBMISSION_NOTICE_COOKIE = "licence_desk_submission_notice";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export async function createApplicantSession(applicationId: number): Promise<void> {
+export async function createApplicantSession(applicationId: number, submissionNotice = false): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000);
@@ -29,6 +30,14 @@ export async function createApplicantSession(applicationId: number): Promise<voi
     maxAge: SESSION_SECONDS,
     expires: expiresAt,
   });
+  if (submissionNotice) cookieStore.set(SUBMISSION_NOTICE_COOKIE, String(applicationId), {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/track", maxAge: 300,
+  });
+}
+
+export async function hasSubmissionNotice(applicationId: number): Promise<boolean> {
+  const cookieStore = await cookies();
+  return cookieStore.get(SUBMISSION_NOTICE_COOKIE)?.value === String(applicationId);
 }
 
 export async function getApplicantSession(): Promise<{ applicationId: number } | null> {
@@ -60,4 +69,5 @@ export async function revokeApplicantSession(): Promise<void> {
     path: "/",
     maxAge: 0,
   });
+  cookieStore.set(SUBMISSION_NOTICE_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/track", maxAge: 0 });
 }

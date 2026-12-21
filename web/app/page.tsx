@@ -51,6 +51,11 @@ export default function Home() {
         <div><h2>{t.home.applicantsTitle}</h2><p>{t.home.applicantsText}</p></div>
         <div><h2>{t.home.officersTitle}</h2><p>{t.home.officersText}</p></div>
       </section>
+      <section className="landing-trust">
+        <div><p className="eyebrow">{t.home.trustTitle}</p><p>{t.home.trustText}</p></div>
+        <Link className="landing-primary" href="/login/officer">{t.auth.officerLogin}</Link>
+      </section>
     </main>
+    <footer className="public-footer"><div>{t.home.footerNote}</div><Link href="/track">{t.home.trackApplication}</Link></footer>
   </>;
 }

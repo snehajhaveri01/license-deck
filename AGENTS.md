@@ -123,8 +123,18 @@ The single source of truth is `web/lib/workflow.ts`.
 - Which licensed YuNet/SFace model files to source and configure for face comparison; the feature remains off by default until that is done.
 - Where the PostgreSQL database is hosted for deployment.
 - Whether to add a "missed entry" flag for driving tests whose date has passed with no result entered.
-- How available examination slots are created and their capacity is managed.
-- How the downloadable PDF receipt is generated without adding unnecessary dependencies.
+- How Vercel will accept the 10 MB Aadhaar upload limit when applicant submission is deployed; submission stays disabled until this is decided.
+
+### Examination slot management
+
+- Officers create and close available examination slots through a protected officer-managed screen. Applicants only see persisted open slots for their licence type; booking must check capacity while locking the slot row.
+
+### Applicant and examination implementation decisions
+
+- Learner MCQ has 15 safety questions and passes at 9 correct. Answer keys remain server-side.
+- The driving test result is recorded by an officer as pass, score fail, or did not attend.
+- Applicant receipt uses a print view and the browser's Save as PDF option; document contents are excluded.
+- Applicant submission is gated behind `APPLICATION_SUBMISSION_ENABLED=true` and defaults to off because the Vercel request body limit is below the 10 MB Aadhaar upload limit. No chunked upload decision has been made.
 
 ### Officer login decision
 
@@ -226,11 +236,11 @@ Implemented:
 - Applicant session table and indexes are in migration `002_applicant_sessions.sql`.
 - TypeScript and production build pass. Applicant migrations and session revocation passed a disposable-database check.
 
-Not implemented yet:
-- Applicant application submission, collision-safe ID generation, confirmation, and PDF receipt.
-- Server-validated uploads and document storage flow.
-- Correction request creation, applicant correction checklist, restricted editing, and resubmission.
-- Applicant examination slot selection and score-failure rebooking.
+Implemented locally:
+- Applicant submission with collision-safe IDs, server-side MIME/magic-byte and size validation, PostgreSQL BYTEA storage, applicant session creation, and a print receipt. The feature is disabled by default pending the upload-hosting decision.
+- Officer correction requests and applicant correction checklist, restricted updates, and resubmission.
+- Protected officer exam-slot management, applicant slot booking, and score-failure rebooking.
+- 15-question learner test with 9/15 pass mark, plus officer-entered driving-test result and no-show handling.
 
 **AI service**
 - FastAPI service and Dockerfile implemented in `ai-service/`.
@@ -260,15 +270,10 @@ Not implemented yet:
 - Configure permanent reviewer credentials and signing secret through the chosen host's secret store.
 - No deployment was performed.
 
-**Priority 2: applicant and exam workflow**
-- Add applicant slot selection and score-failure rebooking.
-- Add officer correction requests, restricted applicant edits and resubmission.
-- Add learner MCQ test flow with 15 questions and 9 correct to pass.
-- Add officer driving-test result and no-show actions.
-
-**Priority 3: optional applicant submission**
-- Add the common form, collision-safe application IDs, server-validated uploads and PostgreSQL document storage.
-- Add confirmation and browser print/save receipt.
+**Priority 2: applicant submission deployment gate**
+- Decide a hosting path that accepts the 10 MB Aadhaar upload limit, then enable `APPLICATION_SUBMISSION_ENABLED` only after verifying it.
+- Configure hosted PostgreSQL, officer credentials, session secret and AI URL in the deployment secret store.
+- Build and smoke-test the AI container on the selected host; Docker is unavailable in this environment.
 
 **Deployment and submission**
 - Decide hosted PostgreSQL location and deploy only after local verification.

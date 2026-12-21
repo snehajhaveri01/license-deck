@@ -18,6 +18,9 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
   const { lang } = useOfficerLanguage();
   const t = dictionaries[lang];
   const [selectedStatus, setSelectedStatus] = useState<Status | "all">("all");
+  const [query, setQuery] = useState("");
+  const [licenceType, setLicenceType] = useState<"all" | "learner" | "permanent">("all");
+  const [sortOrder, setSortOrder] = useState<"oldest" | "newest">("oldest");
 
   const queue = useMemo(() => officerQueue(apps), [apps]);
   const tests = useMemo(() => todaysDrivingTests(apps), [apps]);
@@ -30,8 +33,19 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
   [apps]
 );
   const allApplications = useMemo(
-    () => selectedStatus === "all" ? apps : apps.filter((application) => application.status === selectedStatus),
-    [apps, selectedStatus],
+    () => {
+      const needle = query.trim().toLocaleLowerCase();
+      return apps
+        .filter((application) => selectedStatus === "all" || application.status === selectedStatus)
+        .filter((application) => licenceType === "all" || application.licenceType === licenceType)
+        .filter((application) => !needle || application.applicantName.toLocaleLowerCase().includes(needle) || application.applicationCode.toLocaleLowerCase().includes(needle))
+        .sort((a, b) => {
+          const aUpdated = a.events[a.events.length - 1]?.at ?? a.queueSince;
+          const bUpdated = b.events[b.events.length - 1]?.at ?? b.queueSince;
+          return (new Date(aUpdated).getTime() - new Date(bUpdated).getTime()) * (sortOrder === "oldest" ? 1 : -1);
+        });
+    },
+    [apps, selectedStatus, query, licenceType, sortOrder],
   );
 
   const locale = lang === "gu" ? "gu-IN" : "en-IN";
@@ -94,7 +108,7 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
                           <td>
                             <Link className="applicant-link" href={`/dashboard/${a.id}`}>
                             <div className="name">{a.applicantName}</div>
-                            <div className="id">#{a.id}</div>
+                            <div className="id">{a.applicationCode ?? `#${a.id}`}</div>
                             </Link>
                           </td>
                           <td>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
@@ -151,10 +165,20 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
           <div className="card-head all-applications-head">
             <div><h2 className="card-title">{t.allApplications}</h2><p className="card-hint">{t.allApplicationsHint}</p></div>
             <div className="application-filter">
+              <label htmlFor="application-search">{t.searchApplications}</label>
+              <input id="application-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.searchPlaceholder} />
               <label htmlFor="application-status-filter">{t.statusFilter}</label>
               <select id="application-status-filter" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value as Status | "all")}>
                 <option value="all">{t.allStatuses}</option>
                 {Object.entries(t.status).map(([status, label]) => <option key={status} value={status}>{status === "awaiting_slot" ? t.approvedAwaitingSlot : label}</option>)}
+              </select>
+              <label htmlFor="application-licence-filter">{t.licenceFilter}</label>
+              <select id="application-licence-filter" value={licenceType} onChange={(event) => setLicenceType(event.target.value as "all" | "learner" | "permanent")}>
+                <option value="all">{t.allLicenceTypes}</option><option value="learner">{t.learner}</option><option value="permanent">{t.permanent}</option>
+              </select>
+              <label htmlFor="application-sort">{t.sortBy}</label>
+              <select id="application-sort" value={sortOrder} onChange={(event) => setSortOrder(event.target.value as "oldest" | "newest")}>
+                <option value="oldest">{t.sortOldest}</option><option value="newest">{t.sortNewest}</option>
               </select>
               <span className="filter-count" role="status">{t.showingApplications.replace("{n}", String(allApplications.length))}</span>
             </div>
@@ -165,7 +189,7 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
               <tbody>{allApplications.map((application) => {
                 const latestEvent = application.events[application.events.length - 1];
                 return <tr className="row" key={application.id}>
-                  <td><Link className="applicant-link" href={`/dashboard/${application.id}`}><span className="name">{application.applicantName}</span><span className="id">#{application.id}</span></Link></td>
+                  <td><Link className="applicant-link" href={`/dashboard/${application.id}`}><span className="name">{application.applicantName}</span><span className="id">{application.applicationCode ?? `#${application.id}`}</span></Link></td>
                   <td>{application.licenceType === "learner" ? t.learner : t.permanent}</td>
                   <td><StatusBadge status={application.status} label={t.status[application.status]} /></td>
                   <td>{dateOf(latestEvent?.at ?? application.queueSince)}</td>

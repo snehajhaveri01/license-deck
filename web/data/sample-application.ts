@@ -20,6 +20,13 @@ export interface AppEvent {
   attempt?: number;
 }
 
+export interface CorrectionRequest {
+  id: number;
+  fieldKey: "applicant_name" | "date_of_birth" | "gender" | "phone" | "email" | "address" | "licence_type" | "photo" | "aadhaar";
+  issue: string;
+  instruction: string;
+}
+
 export interface SampleApplication {
   id: number;
   applicationCode?: string;
@@ -27,6 +34,7 @@ export interface SampleApplication {
   applicantLanguage?: "en" | "gu";
   phone: string;
   email: string;
+  gender?: string | null;
   dateOfBirth: string;
   address: string;
   licenceType: "learner" | "permanent";
@@ -40,6 +48,7 @@ export interface SampleApplication {
   previousPhotoUrl?: string;
   aadhaarUrl: string;
   events: AppEvent[];
+  correctionRequests?: CorrectionRequest[];
 }
 
 const img = (n: number) => ({

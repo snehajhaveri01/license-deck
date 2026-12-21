@@ -2,7 +2,7 @@
 
 A bilingual driving licence application tracking platform for applicants and RTO officers. Applicants can track an existing application. Officers review applications with AI assistance and always make the final decision.
 
-> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, AI review checks and synthetic review documents are implemented. Four migrations are applied locally; the database has 20 applications, 53 events, a queue of 7, and three Gujarati-language applicants. Applicant submission and correction/resubmission remain to be built.
+> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, correction/resubmission, exam slot booking and exam results are implemented. Applicant submission, uploads and a print receipt are implemented but disabled by default while the hosting limit for 10 MB Aadhaar uploads is undecided. Four migrations are applied locally; the seeded database has 20 applications, 53 events, a queue of 7 and three Gujarati-language applicants.
 
 ## The problem
 
@@ -17,19 +17,21 @@ I took the learner licence exam myself, which is why the exam rules (15 question
 
 ## V1 experiences
 
-The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can verify access to an existing application and view its status, feedback, and event history. New application submission and document uploads are outside the MVP.
+The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can verify access to an existing application, view its status and event history, respond to requested corrections, and book an exam slot. Application submission is available in code but gated off by default until the 10 MB upload hosting path is decided.
 
 An officer will be able to:
 
 - See pending applications, oldest first, with applications that are waiting on the applicant kept out of the way.
 - Open an application, review the documents and see what the AI noticed.
 - Move it through the workflow and decide: **approve, return or reject**, with reasons.
-- Record driving test results, including no-shows.
+- Create and close examination slots, and record driving test results including no-shows.
 - See the full history of every application.
 
 Applicants can:
 
 - Access an existing application with its ID, registered phone number and a fixed demo OTP. Applicant accounts and real SMS delivery are out of scope for V1.
+- Respond only to fields or documents requested for correction, resubmit, and book/rebook eligible examination slots.
+- Print a receipt with the browser's Save as PDF option after submission is enabled.
 - Track application status and history.
 
 Applicant access uses the application ID, registered phone number, and demo OTP `123456`. The verification page displays the OTP with a demo-only note. Successful verification creates a PostgreSQL-backed session with a hashed random token; the session expires after 30 days and can be revoked at sign-out.
@@ -125,7 +127,7 @@ licence-desk/
 
 ## How to run locally
 
-Use Node.js 22.9 or newer. Run all web npm commands from `web/`. For a new checkout, copy `web/.env.example` to `web/.env` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments set the same variables in the host's environment settings. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
+Use Node.js 22.9 or newer. Run all web npm commands from `web/`. For a new checkout, copy `web/.env.example` to `web/.env` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments set the same variables in the host's environment settings. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Set `APPLICATION_SUBMISSION_ENABLED=true` only after the hosting path can accept the 10 MB Aadhaar upload limit; the default is off. Applicant tracking, correction/resubmission, slot booking and exam result flows are implemented.
 
 ```sh
 cd web

@@ -22,6 +22,7 @@ export default function OfficerShell({ children }: { children: ReactNode }) {
   return <LanguageContext.Provider value={{ lang, setLang }}>
     <header className="topbar"><div className="topbar-inner">
       <div className="brand"><span className="brand-name">{t.appName}</span><span className="brand-sub">{t.subtitle}</span></div>
+      <nav className="officer-nav" aria-label={t.officerNavigation}><a href="/dashboard">{t.dashboardNav}</a><a href="/dashboard/slots">{t.slots.nav}</a></nav>
       <div className="lang" role="group" aria-label={t.language}>
         <span className="lang-label">{t.language}</span>
         <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>

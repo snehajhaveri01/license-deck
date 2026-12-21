@@ -53,3 +53,15 @@ coverage/
 *.tmp
 *.swp
 *.bak
+
+# Smoke test results
+smoke_test_results/
+smoke-test-results/
+smoke_test_report*
+smoke_test_screenshots/
+screenshots/
+playwright-report/
+test-results/
+
+# Agent instructions (keep local, if desired)
+AGENTS.md

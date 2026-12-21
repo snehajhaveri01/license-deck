@@ -2,23 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import en from "../../../languages/en.json";
 import gu from "../../../languages/gu.json";
 import type { SampleApplication } from "../../../data/sample-application";
 import { recordOfficerDecision, runAiChecks } from "./actions";
-import { logoutOfficer } from "../../login/actions";
 import StatusBadge from "../../../components/status-badge";
 import PhotoCompare from "../../../components/photo-compare";
 import ZoomableImage from "../../../components/zoomable-image";
+import { useOfficerLanguage } from "../../../components/officer-shell";
 
 const dictionaries = { en, gu };
-type Lang = "en" | "gu";
 
 export default function ReviewScreen({ application: a }: { application: SampleApplication }) {
   const router = useRouter();
-  const [lang, setLang] = useState<Lang>("en");
+  const { lang } = useOfficerLanguage();
   const [pendingAction, setPendingAction] = useState<"return" | "reject" | null>(null);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -29,7 +28,6 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
   const reduceMotion = useReducedMotion();
   const t = dictionaries[lang];
   const applicantText = dictionaries[a.applicantLanguage ?? "en"];
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const date = (value: string) => new Date(value).toLocaleString(lang === "gu" ? "gu-IN" : "en-IN", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
   });
@@ -87,15 +85,6 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
   };
 
   return <>
-    <header className="topbar"><div className="topbar-inner">
-      <div className="brand"><span className="brand-name">{t.appName}</span><span className="brand-sub">{t.subtitle}</span></div>
-      <div className="lang" role="group" aria-label={t.language}>
-        <span className="lang-label">{t.language}</span>
-        <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
-        <button type="button" aria-pressed={lang === "gu"} onClick={() => setLang("gu")}>ગુજરાતી</button>
-      </div>
-      <form action={logoutOfficer}><button className="logout-button" type="submit">{t.auth.logout}</button></form>
-    </div></header>
     <main className="page">
       <Link className="back-link" href="/dashboard">← {t.review.back}</Link>
       <div className="review-heading">
@@ -158,7 +147,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         </section>
         <section className="card">
           <div className="card-head"><h2 className="card-title">{t.review.documents}</h2></div>
-          {a.previousPhotoUrl && <PhotoCompare oldSrc={a.previousPhotoUrl} newSrc={a.photoUrl} oldLabel={t.review.ai.previousPhoto} newLabel={t.review.applicantPhoto} help={t.review.ai.compareHelp} oldScore={latestAnalysis?.photo_comparison && "previous_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.previous_score : undefined} newScore={latestAnalysis?.photo_comparison && "new_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.new_score : undefined} />}
+          {a.previousPhotoUrl && <PhotoCompare oldSrc={a.previousPhotoUrl} newSrc={a.photoUrl} oldLabel={t.review.ai.previousPhoto} newLabel={t.review.applicantPhoto} oldShortLabel={t.review.ai.oldPhotoShort} newShortLabel={t.review.ai.newPhotoShort} help={t.review.ai.compareHelp} oldScore={latestAnalysis?.photo_comparison && "previous_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.previous_score : undefined} newScore={latestAnalysis?.photo_comparison && "new_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.new_score : undefined} />}
           <div className="document-grid">
             <figure><ZoomableImage src={a.photoUrl} alt={t.review.applicantPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.applicantPhoto}</figcaption></figure>
             {a.previousPhotoUrl && <figure><ZoomableImage src={a.previousPhotoUrl} alt={t.review.ai.previousPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.ai.previousPhoto}</figcaption></figure>}
@@ -170,7 +159,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
           <ol className="history-list">{a.events.map((event, i) => <li key={`${event.at}-${i}`}>
             <div className="history-top"><strong>{t.review.events[event.type as keyof typeof t.review.events] ?? event.type.replaceAll("_", " ")}</strong><time>{date(event.at)}</time></div>
             <div className="history-meta">{t.review.actors[event.actor]}{event.from ? ` · ${t.status[event.from]} → ` : " · "}{t.status[event.to]}</div>
-            {event.aiSuggestion && <p><b>{t.review.aiSuggestion}:</b> {t.review.ai.suggestions[event.aiSuggestion as keyof typeof t.review.ai.suggestions] ?? event.aiSuggestion}</p>}
+            {event.aiSuggestion && <p><b>{t.review.aiSuggestion}:</b> {t.review.ai.suggestions[event.aiSuggestion as keyof typeof t.review.ai.suggestions] ?? t.review.ai.legacySuggestions[event.aiSuggestion as keyof typeof t.review.ai.legacySuggestions] ?? t.review.ai.suggestions.review}</p>}
             {event.officerChoice && <p><b>{t.review.officerChoice}:</b> {t.review.ai.officerChoices[event.officerChoice as keyof typeof t.review.ai.officerChoices] ?? event.officerChoice}</p>}
             {event.reason && <p><b>{t.review.reason}:</b> {event.reason}</p>}
             {event.examScore !== undefined && <p><b>{t.review.examScore}:</b> {event.examScore} / 15</p>}

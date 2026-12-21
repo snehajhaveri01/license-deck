@@ -291,7 +291,7 @@ a, button, input, textarea { transition: color 160ms ease, background-color 160m
 .compare-viewport { position: relative; width: min(100%, 620px); aspect-ratio: 4 / 3; overflow: hidden; margin: 0 auto; border-radius: 8px; background: #eef1f8; }
 .compare-new, .compare-old img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .compare-old { position: absolute; inset: 0; overflow: hidden; }
-.compare-label { position: absolute; bottom: 10px; padding: 5px 8px; border-radius: 5px; color: white; background: #0b0b0fe0; font-size: var(--text-small); }
+.compare-label { position: absolute; bottom: 10px; max-width: 45%; padding: 5px 8px; border-radius: 5px; color: white; background: #0b0b0fe0; font-size: var(--text-small); overflow-wrap: anywhere; }
 .compare-label-old { left: 10px; }.compare-label-new { right: 10px; }
 .compare-range { display: block; width: min(100%, 620px); min-height: 44px; margin: 4px auto 0; accent-color: var(--blue); cursor: ew-resize; }
 .compare-help { max-width: 620px; margin: 0 auto; color: var(--muted); font-size: var(--text-small); }

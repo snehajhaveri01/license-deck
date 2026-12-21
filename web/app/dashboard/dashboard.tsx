@@ -1,27 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import en from "../../languages/en.json";
 import gu from "../../languages/gu.json";
 import type { SampleApplication } from "../../data/sample-application";
 import Link from "next/link";
-import { logoutOfficer } from "../login/actions";
 import { DEMO_NOW, daysWaiting, officerQueue, todaysDrivingTests, waitingOnApplicant } from "../../lib/queue";
 import { isFinished } from "../../lib/workflow";
 import StatusBadge from "../../components/status-badge";
 import AnimatedCounter from "../../components/animated-counter";
+import { useOfficerLanguage } from "../../components/officer-shell";
 
-type Lang = "en" | "gu";
 const dictionaries = { en, gu };
 const OLD_AFTER_DAYS = 7; // waiting a week or more gets highlighted
 
 export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
-  const [lang, setLang] = useState<Lang>("en");
+  const { lang } = useOfficerLanguage();
   const t = dictionaries[lang];
-
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
 
   const queue = useMemo(() => officerQueue(apps), [apps]);
   const tests = useMemo(() => todaysDrivingTests(apps), [apps]);
@@ -42,25 +37,6 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
 
   return (
     <>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <span className="brand-name">{t.appName}</span>
-            <span className="brand-sub">{t.subtitle}</span>
-          </div>
-          <div className="lang" role="group" aria-label={t.language}>
-            <span className="lang-label">{t.language}</span>
-            <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
-              English
-            </button>
-            <button type="button" aria-pressed={lang === "gu"} onClick={() => setLang("gu")}>
-              ગુજરાતી
-            </button>
-          </div>
-          <form action={logoutOfficer}><button className="logout-button" type="submit">{t.auth.logout}</button></form>
-        </div>
-      </header>
-
       <main className="page">
         <p className="demo-note">{t.demoNote}</p>
 

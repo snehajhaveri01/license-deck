@@ -282,6 +282,8 @@ The production build passed on 21 Dec 2026 after the AI review integration.
 - Add motion only to the requested short, meaningful interactions. Leave out decorative and continuous animation so the review workflow stays calm.
 - The AI endpoint returns its checks together. Show a single honest in-progress state and reveal the returned evidence together; do not simulate separate server progress.
 - Use Motion for the requested brief counter and saved-message feedback only; use native range and dialog elements for keyboard-operated photo comparison and zoom.
+- Keep one officer header and language state in the protected dashboard layout so dashboard-to-review navigation does not remount or flash the header.
+- Keep photo comparison labels short at the image edge; retain the full translated photo names in document captions for narrow screens.
 
 ## Rules for anyone editing this repo
 

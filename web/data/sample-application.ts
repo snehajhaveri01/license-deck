@@ -3,6 +3,7 @@
 // "Today" in the demo is 18 Dec 2026.
 
 import type { Status, FailureType } from "../lib/workflow";
+import type { AiAnalysis } from "../lib/ai-client";
 
 export interface AppEvent {
   type: string;
@@ -12,6 +13,7 @@ export interface AppEvent {
   at: string;
   reason?: string;          // for returns/rejects: the exact message sent to the applicant
   aiSuggestion?: string;
+  aiEvidence?: AiAnalysis;
   officerChoice?: string;
   examScore?: number;       // out of 15
   failureType?: FailureType;
@@ -22,6 +24,7 @@ export interface SampleApplication {
   id: number;
   applicationCode?: string;
   applicantName: string;
+  applicantLanguage?: "en" | "gu";
   phone: string;
   email: string;
   dateOfBirth: string;
@@ -34,6 +37,7 @@ export interface SampleApplication {
   previousApplicationId?: number;
   aiFlags: string[];        // what the AI noticed (shown to the officer, never decided by AI)
   photoUrl: string;
+  previousPhotoUrl?: string;
   aadhaarUrl: string;
   events: AppEvent[];
 }

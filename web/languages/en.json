@@ -110,6 +110,56 @@
     "aiEvidence": "AI findings",
     "aiReminder": "Evidence for the officer to review. AI does not make the decision.",
     "noFlags": "No AI findings for this application.",
+    "ai": {
+      "run": "Run AI checks",
+      "running": "Running checks…",
+      "waking": "The AI service may be waking up. This can take about a minute.",
+      "suggestion": "AI suggested",
+      "suggestions": { "approve": "Approve", "return": "Return for update", "reject": "Reject", "review": "Review evidence" },
+      "photoSharpness": "Photo sharpness",
+      "photoVerdicts": { "clear": "Clear", "blurry": "Blurry" },
+      "photoReasons": { "clear": "Enough edge detail is visible.", "blurry": "There is little edge detail; check focus and lighting." },
+      "nameCheck": "Name check",
+      "dobCheck": "Date of birth check",
+      "checks": { "match": "Match", "minor_mismatch": "Minor mismatch", "mismatch": "Mismatch", "unavailable": "Could not read" },
+      "aadhaarName": "Name read from Aadhaar",
+      "aadhaarDob": "Date of birth read from Aadhaar",
+      "aadhaarConfidence": "OCR confidence",
+      "aadhaarLast4": "Aadhaar last four digits",
+      "faceMatch": "Face comparison",
+      "faceVerdicts": { "match": "Looks similar", "review": "Officer should compare" },
+      "faceUnavailable": "Unavailable; compare the images yourself.",
+      "resubmissionPhoto": "Resubmission photo comparison",
+      "previousPhoto": "Previous applicant photo",
+      "comparisons": { "sharper": "New photo is sharper", "not_sharper": "New photo is not sharper" },
+      "officerChoices": { "approve": "Approve", "return": "Return", "reject": "Reject" },
+      "errors": {
+        "unavailable": "AI checks unavailable. The application is still available for your review.",
+        "document_unavailable": "The sample document image is not available. Try again after sample documents are added.",
+        "not_found": "This application could not be found.",
+        "invalid_state": "AI checks are available while an application is awaiting officer review.",
+        "unauthorized": "Your officer session has expired. Sign in again."
+      }
+    },
+    "aiFlags": {
+      "ai.photo_blurry": "Photo looks blurry. Please inspect focus and lighting.",
+      "ai.name_minor_mismatch": "Name has a minor mismatch. Compare the form and Aadhaar.",
+      "ai.name_mismatch": "Name mismatch found. Officer review is needed.",
+      "ai.dob_mismatch": "Date of birth mismatch found. Officer review is needed.",
+      "ai.name_ocr_unavailable": "Could not read the name from Aadhaar.",
+      "ai.dob_ocr_unavailable": "Could not read the date of birth from Aadhaar.",
+      "ai.photo_clear": "Photo appears clear.",
+      "ai.name_match": "Name matches the Aadhaar text read by OCR.",
+      "ai.dob_match": "Date of birth matches the Aadhaar text read by OCR."
+    },
+    "drafts": {
+      "returnPhoto": "The applicant photo appears blurry. Please upload a clear, front-facing photo in good light.",
+      "returnName": "The name differs slightly from the Aadhaar text. Please check the spelling and update the application if needed.",
+      "returnGeneric": "Please review the highlighted document details and provide a clear, corrected copy.",
+      "rejectDob": "The date of birth on the Aadhaar does not match the application. Please check the submitted details.",
+      "rejectName": "The name on the Aadhaar does not match the application. Please check the submitted details.",
+      "rejectGeneric": "The submitted details do not match the supporting documents. Please review the mismatch."
+    },
     "documents": "Submitted documents",
     "applicantPhoto": "Applicant photo",
     "aadhaar": "Aadhaar card",
@@ -119,7 +169,7 @@
     "reason": "Reason",
     "examScore": "Exam score",
     "actors": { "applicant": "Applicant", "officer": "Officer", "ai": "AI", "system": "System" },
-    "events": { "submitted": "Application submitted", "review_started": "Review started", "returned": "Returned to applicant", "resubmitted": "Application resubmitted", "approved": "Approved", "rejected": "Rejected", "slot_booked": "Exam slot booked", "exam_result": "Exam result recorded" }
+    "events": { "submitted": "Application submitted", "review_started": "Review started", "ai_analysis": "AI checks completed", "returned": "Returned to applicant", "resubmitted": "Application resubmitted", "approved": "Approved", "rejected": "Rejected", "slot_booked": "Exam slot booked", "exam_result": "Exam result recorded" }
   },
   "status": {
     "submitted": "Submitted",

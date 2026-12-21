@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import en from "../../../languages/en.json";
 import gu from "../../../languages/gu.json";
 import type { SampleApplication } from "../../../data/sample-application";
-import { recordOfficerDecision } from "./actions";
+import { recordOfficerDecision, runAiChecks } from "./actions";
 import { logoutOfficer } from "../../login/actions";
 
 const dictionaries = { en, gu };
@@ -19,11 +19,45 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [aiRunning, setAiRunning] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const t = dictionaries[lang];
+  const applicantText = dictionaries[a.applicantLanguage ?? "en"];
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const date = (value: string) => new Date(value).toLocaleString(lang === "gu" ? "gu-IN" : "en-IN", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
   });
+  const latestAnalysis = [...a.events].reverse().find((event) => event.type === "ai_analysis")?.aiEvidence;
+
+  const draftReason = (action: "return" | "reject") => {
+    const issues = latestAnalysis?.issue_codes ?? [];
+    if (action === "return") {
+      if (issues.includes("photo_blurry")) return applicantText.review.drafts.returnPhoto;
+      if (issues.includes("name_minor_mismatch")) return applicantText.review.drafts.returnName;
+      return applicantText.review.drafts.returnGeneric;
+    }
+    if (issues.includes("dob_mismatch")) return applicantText.review.drafts.rejectDob;
+    if (issues.includes("name_mismatch")) return applicantText.review.drafts.rejectName;
+    return applicantText.review.drafts.rejectGeneric;
+  };
+
+  const runChecks = async () => {
+    if (aiRunning) return;
+    setAiRunning(true);
+    setAiError(null);
+    try {
+      const result = await runAiChecks(a.id);
+      if (result.ok === false) {
+        setAiError(result.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setAiError("unavailable");
+    } finally {
+      setAiRunning(false);
+    }
+  };
 
   const applyDecision = async (action: "approve" | "return" | "reject") => {
     if (saving || (action !== "approve" && !reason.trim())) return;
@@ -67,8 +101,8 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
           <div className="card-head"><h2 className="card-title">{t.review.decision}</h2><p className="card-hint">{t.review.decisionHint}</p></div>
           <div className="decision-actions">
             <button type="button" className="decision-button approve" disabled={saving} onClick={() => applyDecision("approve")}>{saving ? t.review.saving : t.review.approve}</button>
-            <button type="button" className="decision-button secondary" disabled={saving} onClick={() => { setSaveError(null); setPendingAction("return"); }}>{t.review.return}</button>
-            <button type="button" className="decision-button reject" disabled={saving} onClick={() => { setSaveError(null); setPendingAction("reject"); }}>{t.review.reject}</button>
+            <button type="button" className="decision-button secondary" disabled={saving} onClick={() => { setSaveError(null); setPendingAction("return"); setReason(draftReason("return")); }}>{t.review.return}</button>
+            <button type="button" className="decision-button reject" disabled={saving} onClick={() => { setSaveError(null); setPendingAction("reject"); setReason(draftReason("reject")); }}>{t.review.reject}</button>
           </div>
           {pendingAction && <div className="reason-form">
             <label htmlFor="decision-reason">{t.review.reasonRequired}</label>
@@ -94,12 +128,31 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         </section>
         <section className="card">
           <div className="card-head"><h2 className="card-title">{t.review.aiEvidence}</h2><p className="card-hint">{t.review.aiReminder}</p></div>
-          {a.aiFlags.length ? <ul className="evidence-list">{a.aiFlags.map((flag, i) => <li key={i}>{flag}</li>)}</ul> : <p className="empty">{t.review.noFlags}</p>}
+          {(a.status === "submitted" || a.status === "processing") && <div className="ai-actions">
+            <button type="button" className="decision-button secondary" disabled={aiRunning} onClick={runChecks}>{aiRunning ? t.review.ai.running : t.review.ai.run}</button>
+            {aiRunning && <p className="ai-waking" role="status">{t.review.ai.waking}</p>}
+            {aiError && <p className="decision-error" role="alert">{t.review.ai.errors[aiError as keyof typeof t.review.ai.errors] ?? t.review.ai.errors.unavailable}</p>}
+          </div>}
+          {a.aiFlags.length ? <ul className="evidence-list">{a.aiFlags.map((flag, i) => <li key={i}>{t.review.aiFlags[flag as keyof typeof t.review.aiFlags] ?? flag}</li>)}</ul> : <p className="empty">{t.review.noFlags}</p>}
+          {latestAnalysis && <div className="ai-results">
+            <p><strong>{t.review.ai.suggestion}:</strong> {t.review.ai.suggestions[latestAnalysis.suggestion]}</p>
+            <p><strong>{t.review.ai.photoSharpness}:</strong> {latestAnalysis.photo.sharpness_score} / 100 · {t.review.ai.photoVerdicts[latestAnalysis.photo.verdict]}</p>
+            <p>{t.review.ai.photoReasons[latestAnalysis.photo.verdict]}</p>
+            <p><strong>{t.review.ai.nameCheck}:</strong> {t.review.ai.checks[latestAnalysis.checks.name_match]}</p>
+            <p><strong>{t.review.ai.dobCheck}:</strong> {t.review.ai.checks[latestAnalysis.checks.dob_match]}</p>
+            {latestAnalysis.aadhaar.name && <p><strong>{t.review.ai.aadhaarName}:</strong> {latestAnalysis.aadhaar.name}</p>}
+            {latestAnalysis.aadhaar.dob && <p><strong>{t.review.ai.aadhaarDob}:</strong> {latestAnalysis.aadhaar.dob}</p>}
+            <p><strong>{t.review.ai.aadhaarConfidence}:</strong> {Math.round(latestAnalysis.aadhaar.confidence * 100)}%</p>
+            {latestAnalysis.aadhaar.number_last4 && <p><strong>{t.review.ai.aadhaarLast4}:</strong> •••• {latestAnalysis.aadhaar.number_last4}</p>}
+            <p><strong>{t.review.ai.faceMatch}:</strong> {latestAnalysis.face_match.available ? `${Math.round(latestAnalysis.face_match.score * 100)}% · ${t.review.ai.faceVerdicts[latestAnalysis.face_match.verdict]}` : t.review.ai.faceUnavailable}</p>
+            {latestAnalysis.photo_comparison && "verdict" in latestAnalysis.photo_comparison && <p><strong>{t.review.ai.resubmissionPhoto}:</strong> {latestAnalysis.photo_comparison.previous_score} → {latestAnalysis.photo_comparison.new_score} · {t.review.ai.comparisons[latestAnalysis.photo_comparison.verdict]}</p>}
+          </div>}
         </section>
         <section className="card">
           <div className="card-head"><h2 className="card-title">{t.review.documents}</h2></div>
           <div className="document-grid">
             <figure><img src={a.photoUrl} alt={t.review.applicantPhoto} /><figcaption>{t.review.applicantPhoto}</figcaption></figure>
+            {a.previousPhotoUrl && <figure><img src={a.previousPhotoUrl} alt={t.review.ai.previousPhoto} /><figcaption>{t.review.ai.previousPhoto}</figcaption></figure>}
             <figure><img src={a.aadhaarUrl} alt={t.review.aadhaar} /><figcaption>{t.review.aadhaar}</figcaption></figure>
           </div>
         </section>
@@ -108,8 +161,8 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
           <ol className="history-list">{a.events.map((event, i) => <li key={`${event.at}-${i}`}>
             <div className="history-top"><strong>{t.review.events[event.type as keyof typeof t.review.events] ?? event.type.replaceAll("_", " ")}</strong><time>{date(event.at)}</time></div>
             <div className="history-meta">{t.review.actors[event.actor]}{event.from ? ` · ${t.status[event.from]} → ` : " · "}{t.status[event.to]}</div>
-            {event.aiSuggestion && <p><b>{t.review.aiSuggestion}:</b> {event.aiSuggestion}</p>}
-            {event.officerChoice && <p><b>{t.review.officerChoice}:</b> {event.officerChoice}</p>}
+            {event.aiSuggestion && <p><b>{t.review.aiSuggestion}:</b> {t.review.ai.suggestions[event.aiSuggestion as keyof typeof t.review.ai.suggestions] ?? event.aiSuggestion}</p>}
+            {event.officerChoice && <p><b>{t.review.officerChoice}:</b> {t.review.ai.officerChoices[event.officerChoice as keyof typeof t.review.ai.officerChoices] ?? event.officerChoice}</p>}
             {event.reason && <p><b>{t.review.reason}:</b> {event.reason}</p>}
             {event.examScore !== undefined && <p><b>{t.review.examScore}:</b> {event.examScore} / 15</p>}
           </li>)}</ol>

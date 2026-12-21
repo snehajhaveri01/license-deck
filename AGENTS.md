@@ -117,7 +117,7 @@ The single source of truth is `web/lib/workflow.ts`.
 ### Open decisions
 
 - Where the Python service is hosted. Free tiers may sleep after idle time or limit memory, so test with a cold start before submitting. Deploy a minimal hello service early.
-- Which OCR and face-comparison models to use.
+- Which licensed YuNet/SFace model files to source and configure for face comparison; the feature remains off by default until that is done.
 - Where the PostgreSQL database is hosted for deployment.
 - Whether to add a "missed entry" flag for driving tests whose date has passed with no result entered.
 - How available examination slots are created and their capacity is managed.
@@ -136,6 +136,13 @@ The single source of truth is `web/lib/workflow.ts`.
 - Show the OTP on the verification page with a clear demo-only note. It is intentionally not secret and does not represent real phone verification.
 - After verification, create a PostgreSQL-backed applicant session linked to the application. Store a hash of a random session token so the session can be revoked without storing the bearer token. The HttpOnly cookie and database record expire after 30 days.
 
+### AI implementation decisions
+
+- Use Tesseract OCR through the lightweight `pytesseract` wrapper, with the Tesseract binary installed by the service Dockerfile; it avoids bundling a larger OCR model.
+- Use OpenCV Laplacian variance for photo sharpness. Face comparison is off by default; when enabled, it uses OpenCV YuNet/SFace model files supplied through environment variables and reports unavailable when files or faces are missing.
+- The AI suggestion is a recommendation only: reject for a clear name or DOB mismatch, return for a blurry photo or minor name mismatch, approve only when photo/name/DOB checks all match, and otherwise ask the officer to review manually. It never changes status.
+- Store each application's selected language for officer-written drafts. Existing synthetic applications default to English; future submission saves English or Gujarati.
+
 ## Plan
 
 | Date | Focus |
@@ -146,7 +153,7 @@ The single source of truth is `web/lib/workflow.ts`.
 | 21 Dec | Polish and deployment: Gujarati UI, testing, README, GitHub, live link |
 | 22 Dec | Final verification and submission email |
 
-## Current status (updated 19 Dec 2026)
+## Current status (updated 21 Dec 2026)
 
 ### Done
 
@@ -165,6 +172,7 @@ The single source of truth is `web/lib/workflow.ts`.
 - Migration tested on a separate disposable database: all 20 application rows, 53 event rows, and queue count 7 were preserved; repeated migration was a no-op; event edits were blocked.
 - The migration test database was dropped. The reviewed additive migration was also applied to the working `licence_desk` database; verification confirmed it still has 20 applications, 53 events, and queue count 7. The destructive seed script was not run against it.
 - Migrations `001_applicant_portal_foundation.sql` and `002_applicant_sessions.sql` were tested together on a disposable seeded database. Applicant session insertion and revocation were verified there, and the disposable database was dropped. Both migrations are applied to the working database; read-only verification confirmed 20 applications, 53 events, queue count 7, and two recorded migrations. The destructive seed script was not run against it.
+- Migration `003_applicant_language.sql` was tested on a disposable database and applied to the working database. It defaults existing records to English and allows only `en`/`gu`; verification confirmed 20 applications, 53 events and queue count 7 remain.
 - Successfully loaded 20 synthetic applications and 53 application events.
 - Verified officer queue count: 7.
 - AI findings stored in the `ai_flags` column.
@@ -194,6 +202,11 @@ The single source of truth is `web/lib/workflow.ts`.
 - On success, the review page refreshes from PostgreSQL and stays open; errors keep the entered reason visible.
 - Verified approve, return, reject, invalid transition, failed-event rollback, concurrent decisions, and reloaded review-page output against a separately created and seeded disposable PostgreSQL database.
 - The disposable database was dropped after verification; the working `licence_desk` database was not used for decision tests.
+- Officers can run AI checks manually. Results are stored as an append-only `ai_analysis` event with JSON evidence and a suggestion; `ai_flags` updates without changing application status. Officer decision events record the latest AI suggestion alongside the officer's choice.
+- Return/reject reason drafts use the stored applicant language and remain editable before submission.
+- OCR, photo-sharpness, name/DOB checks and previous-photo sharpness comparison are served by `ai-service`.
+- The face-match adapter is off by default and returns an unavailable reason if disabled, model files are absent, or either image has no face.
+- `/health` and `/analyze` passed local HTTP smoke checks using synthetic cards/photos. OCR returned only the final four Aadhaar digits. TypeScript and the production build pass.
 
 ### V1 applicant and public experience status
 
@@ -212,6 +225,12 @@ Not implemented yet:
 - Correction request creation, applicant correction checklist, restricted editing, and resubmission.
 - Applicant examination slot selection and score-failure rebooking.
 - Synthetic applicant photos and Aadhaar-style document images for review.
+
+**AI service**
+- FastAPI service and Dockerfile implemented in `ai-service/`.
+- Tesseract OCR, date/name comparison and OpenCV sharpness checks are implemented.
+- The review page can run checks, display translated evidence, save `ai_evidence`/AI history and draft applicant-language reasons.
+- Deployment and model-file licensing/configuration for optional face comparison are still open.
 
 **Latest technical fix**
 - Database birth-date values are converted to strings to prevent a React rendering error.
@@ -232,15 +251,10 @@ Not implemented yet:
 - Use fictional data and synthetic faces only.
 - Ensure all referenced image paths resolve correctly.
 
-**3. FastAPI AI service**
-- Set up the Python FastAPI service.
-- Implement Aadhaar OCR.
-- Implement form vs Aadhaar comparisons.
-- Implement photo blur detection.
-- Implement resubmission photo comparison.
-- Implement face-comparison scoring.
-- Return AI findings and evidence to the officer review page.
-- AI must never make the final decision or change application status.
+**3. AI deployment**
+- Run the full Next.js + FastAPI local end-to-end workflow after synthetic files exist.
+- Configure a licensed YuNet/SFace model pair if face comparison is enabled.
+- Deploy later and test the cold start; deployment is not part of this phase.
 
 **4. Demo setup**
 - Configure reviewer credentials and a signing secret in `.env` for testing/deployment.
@@ -254,7 +268,7 @@ Not implemented yet:
 - Verify the full workflow.
 - Prepare GitHub repository, live link, reviewer credentials and submission email.
 
-The production build passed on 19 Dec 2026.
+The production build passed on 21 Dec 2026 after the AI review integration.
 
 ## Rules for anyone editing this repo
 

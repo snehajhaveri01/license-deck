@@ -27,6 +27,7 @@ CREATE TABLE officers (
 CREATE TABLE applications (
   id             SERIAL PRIMARY KEY,
   applicant_name TEXT NOT NULL,
+  applicant_language TEXT NOT NULL DEFAULT 'en',
   phone          TEXT NOT NULL,
   email          TEXT NOT NULL,
   date_of_birth  DATE NOT NULL,

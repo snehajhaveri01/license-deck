@@ -179,6 +179,10 @@ td { padding: 12px 18px; border-top: 1px solid var(--border); vertical-align: to
 .reason-form textarea { display: block; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; resize: vertical; }
 .reason-controls { padding: 12px 0 0; justify-content: flex-end; }
 .decision-error { padding: 10px 14px; color: #7f1d1d; background: #fff0f0; border: 1px solid #e6a5a5; border-radius: 8px; }
+.ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px 0; }
+.ai-waking { margin: 0; color: var(--muted); font-size: 14px; }
+.ai-results { margin: 0 18px 18px; padding: 12px 14px; border-left: 3px solid var(--blue); background: var(--blue-tint); }
+.ai-results p { margin: 5px 0; }
 .saving-note { margin: 0 18px 16px; color: var(--muted); }
 .brand-link { color: inherit; text-decoration: none; }
 .public-nav { display: flex; align-items: center; gap: 18px; }

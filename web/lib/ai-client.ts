@@ -1,0 +1,78 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+export type AiSuggestion = "approve" | "return" | "reject" | "review";
+export type AiAnalysis = {
+  photo: { sharpness_score: number; verdict: "clear" | "blurry"; reason: string };
+  aadhaar: { name: string | null; dob: string | null; number_last4: string | null; confidence: number };
+  checks: { name_match: "match" | "minor_mismatch" | "mismatch" | "unavailable"; dob_match: "match" | "mismatch" | "unavailable" };
+  face_match: { available: false; reason: string } | { available: true; score: number; verdict: "match" | "review" };
+  suggestion: AiSuggestion;
+  issue_codes: string[];
+  photo_comparison?: { previous_score: number; new_score: number; verdict: "sharper" | "not_sharper" } | { available: false; reason: string };
+};
+
+async function readSampleImage(url: string): Promise<{ bytes: Buffer; type: string }> {
+  // Application rows only point to generated demo sample files. Keep this whitelist
+  // so a database value cannot turn into an arbitrary server-side file read.
+  const match = /^\/samples\/(photo-\d+(?:-before)?|aadhaar-\d+)\.(jpg|png)$/i.exec(url);
+  if (!match) throw new Error("sample_document_unavailable");
+  const filename = `${match[1]}.${match[2]}`;
+  const candidates = [
+    path.join(process.cwd(), "public", "samples", filename),
+    path.join(process.cwd(), "web", "public", "samples", filename),
+  ];
+  let lastError: unknown;
+  for (const file of candidates) {
+    try {
+      return { bytes: await readFile(file), type: match[2].toLowerCase() === "png" ? "image/png" : "image/jpeg" };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error("sample_document_unavailable");
+}
+
+export async function analyzeApplicationDocuments(input: {
+  photoUrl: string;
+  aadhaarUrl: string;
+  previousPhotoUrl?: string;
+  name: string;
+  dob: string;
+}): Promise<AiAnalysis> {
+  const serviceUrl = process.env.AI_SERVICE_URL?.replace(/\/$/, "");
+  if (!serviceUrl) throw new Error("ai_service_unconfigured");
+  const [photo, aadhaar, previous] = await Promise.all([
+    readSampleImage(input.photoUrl),
+    readSampleImage(input.aadhaarUrl),
+    input.previousPhotoUrl ? readSampleImage(input.previousPhotoUrl) : Promise.resolve(undefined),
+  ]);
+
+  const form = new FormData();
+  form.append("photo", new Blob([photo.bytes], { type: photo.type }), "photo" + (photo.type === "image/png" ? ".png" : ".jpg"));
+  form.append("aadhaar", new Blob([aadhaar.bytes], { type: aadhaar.type }), "aadhaar" + (aadhaar.type === "image/png" ? ".png" : ".jpg"));
+  form.append("name", input.name);
+  form.append("dob", input.dob);
+  if (previous) form.append("previous_photo", new Blob([previous.bytes], { type: previous.type }), "previous-photo.jpg");
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const response = await fetch(`${serviceUrl}/analyze`, {
+        method: "POST",
+        body: form,
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(`ai_service_http_${response.status}`);
+      return await response.json() as AiAnalysis;
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  throw lastError ?? new Error("ai_service_unavailable");
+}

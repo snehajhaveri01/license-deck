@@ -2,7 +2,7 @@
 
 A bilingual driving licence application platform for applicants and RTO officers. Applicants can apply, track their application and respond to correction requests. Officers review applications with AI assistance and always make the final decision.
 
-> **Status (19 Dec 2026):** the officer dashboard, PostgreSQL-backed application review and decisions, public landing page, role selection, officer demo login, and applicant tracking/sign-in are implemented. Both applicant database migrations are applied locally; the database still has 20 applications, 53 events, and a queue of 7. Application submission and correction/resubmission flows remain to be built.
+> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking and AI review checks are implemented. Three migrations are applied locally; the database still has 20 applications, 53 events, and a queue of 7. Applicant submission/corrections and synthetic review documents remain to be built.
 
 ## The problem
 
@@ -70,11 +70,13 @@ AI recommends. The officer decides. The AI never changes an application's status
 
 | Check | How | Why it helps |
 | --- | --- | --- |
-| Read the Aadhaar card | OCR | Saves the officer from retyping details |
+| Read the Aadhaar card | Tesseract OCR | Saves the officer from retyping details; only the final four Aadhaar digits are returned |
 | Compare Aadhaar with the form | Plain code on the OCR output | Catches name and date of birth mismatches |
 | Is the photo clear? | Plain code (blur measurement) | Catches the most common reason for returns |
 | Is the new photo better than the old one? | Compare blur scores | Lets resubmissions be checked quickly |
-| Does the selfie match the Aadhaar photo? | Face-comparison model | Shows a score for the officer to judge |
+| Does the applicant photo match the Aadhaar photo? | Optional OpenCV YuNet/SFace comparison, disabled by default | Shows a score for the officer to judge when model files are configured |
+
+The checks run in a small FastAPI service. Tesseract handles text; OpenCV computes photo sharpness and compares names/dates with plain code. If OCR cannot read a field, the result says it is unavailable and asks the officer to check. The service does not return a full Aadhaar number. Face comparison stays unavailable until its model files are explicitly configured.
 
 How it is kept honest:
 
@@ -87,7 +89,7 @@ I chose not to use RAG: the only documents in the process are an Aadhaar card an
 
 ## How I would measure impact
 
-**TODO:** exact numbers need real or pilot data. The metrics I would track, each measured before and after:
+There is no pilot data yet, so no measured impact numbers are claimed. The metrics to collect before and after a pilot are:
 
 - Time from submission to decision.
 - Share of applications returned more than once.
@@ -99,10 +101,10 @@ I chose not to use RAG: the only documents in the process are an Aadhaar card an
 
 ## Main technical decisions
 
-- **Monorepo with two apps.** `web` (Next.js) for the dashboard, `ai-service` (Python, FastAPI) for OCR, face comparison and photo checks, because those models are Python-based.
+- **Monorepo with two apps.** `web` (Next.js) for the dashboard, `ai-service` (Python, FastAPI) for OCR, optional face comparison and photo checks.
 - **Postgres with a separate events table.** One row per application plus one row per event, so questions like "which applications were returned more than once?" are simple queries.
 - **All workflow rules in one file** (`web/lib/workflow.ts`), so the allowed moves are easy to read and test.
-- **Gujarati and English** through translation files, with a language toggle.
+- **Gujarati and English** through `web/languages/en.json` and `web/languages/gu.json`, with a language toggle. Applicant language is stored so correction drafts use the applicant's selected language; existing sample records default to English.
 - **No RAG, no vision LLM** for the first version. OCR, a face-comparison model and plain code cover every check.
 - **Fake data only.** Sample names, phone numbers, faces and Aadhaar-style cards are all made up.
 - **Uploaded documents are stored in PostgreSQL.** The database will keep document versions so corrected uploads do not erase earlier evidence.
@@ -118,23 +120,36 @@ licence-desk/
 ├── db/              # base schema and forward-only migrations
 ├── web/             # Next.js dashboard
 │   ├── lib/workflow.ts
-│   └── data/sample-applications.ts
-├── ai-service/      # Python FastAPI service (TODO)
-└── samples/         # fake photos and Aadhaar-style cards (TODO)
+│   ├── data/sample-application.ts
+│   ├── languages/   # English and Gujarati UI strings
+│   └── public/samples/ # synthetic photos and Aadhaar-style cards
+└── ai-service/      # Python FastAPI OCR and photo-check service
 ```
 
 ## How to run locally
 
-The web app expects a root `.env` file. Start from `.env.example` and set `DATABASE_URL`, `PGSSL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Next.js development, build and start scripts load this file. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
+The web app expects a root `.env` file. Start from `.env.example` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Next.js development, build and start scripts load this file. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Applicant sign-in and tracking are implemented; application submission is not.
 
 ```sh
 npm install
 npm run dev
 ```
 
+In a second terminal, install Python dependencies and start the AI service. Tesseract must also be installed on the host (`brew install tesseract` on macOS; the Dockerfile installs it in the container).
+
+```sh
+python3 -m venv /tmp/licence-desk-ai
+source /tmp/licence-desk-ai/bin/activate
+pip install -r ai-service/requirements.txt
+cd ai-service
+uvicorn main:app --reload --port 8000
+```
+
+The service URL defaults to `http://localhost:8000` in `.env.example`. Face comparison stays off unless `FACE_MATCH_ENABLED=true` and both model paths are configured. No model files or real face images are included.
+
 **Seed safety:** `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
 
-The production build completed successfully on 19 Dec 2026.
+The production build and `npm run typecheck` completed successfully on 21 Dec 2026. `/health` and `/analyze` were checked locally with synthetic test images.
 
 ## Live demo
 

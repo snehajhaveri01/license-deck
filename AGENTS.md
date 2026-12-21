@@ -278,6 +278,7 @@ The production build passed on 21 Dec 2026 after the AI review integration.
 - Keep the pending application queue visually primary, with compact supporting counts and test list.
 - Use one status badge system across officer and applicant views. Badges distinguish officer-waiting statuses from applicant-waiting statuses by both colour and shape.
 - Use static skeletons for page loading and translated retry messaging for dashboard errors. Reduced-motion disables non-essential transitions.
+- Use the same translated loading skeleton and retry fallback for public/applicant routes that fetch page data.
 - Keep layouts flexible on small screens and allow Gujarati text to wrap instead of clipping it.
 - Add motion only to the requested short, meaningful interactions. Leave out decorative and continuous animation so the review workflow stays calm.
 - The AI endpoint returns its checks together. Show a single honest in-progress state and reveal the returned evidence together; do not simulate separate server progress.

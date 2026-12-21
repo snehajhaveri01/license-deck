@@ -1,171 +1,267 @@
 # Licence Desk
 
-A bilingual driving licence application tracking platform for applicants and RTO officers. Applicants can track an existing application. Officers review applications with AI assistance and always make the final decision.
+A bilingual (English/Gujarati) driving-licence application and review portal. Licence Desk includes a public entry point, an officer workspace, and an applicant tracking experience, backed by PostgreSQL and a separate Python AI-check service.
 
-> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, correction/resubmission, exam slot booking and exam results are implemented. Applicant submission, uploads and a print receipt are implemented but disabled by default until the hosting upload path is verified. Applicant photographs and Aadhaar documents allow JPG/PNG (plus PDF for Aadhaar), each up to 5 MB. Six migrations are defined; the seeded database has 20 applications, 53 events, a queue of 7 and three Gujarati-language applicants.
+**Live demo:** https://license-deck.vercel.app
 
-## The problem
+> **Demo only.** Use synthetic applicant data and documents. Do not upload real Aadhaar documents or other sensitive personal information to the demo.
 
-Getting a driving licence in India often costs people a full day at the RTO: queues, a missing document discovered late, and a second trip. Officers, meanwhile, work through applications that arrive incomplete, with blurry photos or details that do not match the Aadhaar card, and they have no clear view of what needs attention first.
+## Product areas
 
-**Who it affects**
+- **Public portal:** service landing page and role selection.
+- **Officer portal:** authenticated dashboard, application review, document previews, AI evidence, decision history, and approve/return/reject actions.
+- **Applicant portal:** application tracking using application ID, registered phone number, and demo OTP; correction resubmission; learner MCQ; and exam-slot booking where available.
+- **AI checks:** a separate FastAPI service that checks photo quality and extracts/compares selected Aadhaar details. AI output is advisory; the officer remains responsible for the final decision.
+- **Languages:** English and Gujarati.
 
-- Applicants, who lose time and wages on repeat visits.
-- RTO officers, who spend their time chasing paperwork instead of making decisions.
+## Technology
 
-I took the learner licence exam myself, which is why the exam rules (15 questions, 9 correct to pass) come from real experience.
+- Next.js 15, React 19, TypeScript
+- PostgreSQL
+- Python 3.11, FastAPI, OpenCV, Tesseract OCR and Pillow
+- Playwright for browser smoke testing
 
-## V1 experiences
+## Repository layout
 
-The V1 product has a public landing page, an officer panel, and an applicant portal. The officer panel runs on synthetic sample applications. Applicants can verify access to an existing application, view its status and event history, respond to requested corrections, and book an exam slot. Application submission is available in code but gated off by default until the hosting path for uploads up to 5 MB is verified.
-
-An officer will be able to:
-
-- See pending applications, oldest first, with applications that are waiting on the applicant kept out of the way.
-- Open an application, review the documents and see what the AI noticed.
-- Move it through the workflow and decide: **approve, return or reject**, with reasons.
-- Create and close examination slots, and record driving test results including no-shows.
-- See the full history of every application.
-
-Applicants can:
-
-- Access an existing application with its ID, registered phone number and a fixed demo OTP. Applicant accounts and real SMS delivery are out of scope for V1.
-- Respond only to fields or documents requested for correction, resubmit, and book/rebook eligible examination slots.
-- Print a receipt with the browser's Save as PDF option after submission is enabled.
-- Track application status and history.
-
-Applicant access uses the application ID, registered phone number, and demo OTP `123456`. The verification page displays the OTP with a demo-only note. Successful verification creates a PostgreSQL-backed session with a hashed random token; the session expires after 30 days and can be revoked at sign-out.
-
-### Workflow
-
-| Status | Meaning | Waiting on |
-| --- | --- | --- |
-| Submitted | Arrived, nobody has touched it | Officer |
-| Processing | Officer is reviewing | Officer |
-| Needs update | Returned for a fixable problem (e.g. blurry photo) | Applicant |
-| Awaiting slot | Approved, applicant must pick an exam slot | Applicant |
-| Scheduled | Exam or driving test booked | Exam day |
-| Passed | Exam or test passed | Nobody (finished) |
-| Failed | Exam or test failed | See below |
-| Rejected | Serious problem with documents | Nobody (finished) |
-
-Key rules:
-
-- **Return vs reject.** Return is for fixable issues and keeps the same application. Reject is for serious problems and the applicant must start a brand new application, linked to the old one.
-- **Queue order.** Oldest first. A resubmitted application is sorted by its resubmission date.
-- **Exams.** The learner MCQ exam is scored automatically (9 of 15 to pass). The driving test result is entered by the officer.
-- **Failing.** A score fail lets the applicant book a new slot on the same application. A no-show is recorded as Failed with the reason "did not attend", and the applicant starts a new application.
-- **History.** Every event is stored as its own entry (who, when, what the AI suggested, what the officer chose, and the reason sent to the applicant). Nothing is overwritten.
-
-## Where AI helps and why
-
-AI recommends. The officer decides. The AI never changes an application's status.
-
-| Check | How | Why it helps |
-| --- | --- | --- |
-| Read the Aadhaar card | Tesseract OCR | Saves the officer from retyping details; only the final four Aadhaar digits are returned |
-| Compare Aadhaar with the form | Plain code on the OCR output | Catches name and date of birth mismatches |
-| Is the photo clear? | Plain code (blur measurement) | Catches the most common reason for returns |
-| Is the new photo better than the old one? | Compare blur scores | Lets resubmissions be checked quickly |
-| Does the applicant photo match the Aadhaar photo? | Optional OpenCV YuNet/SFace comparison, disabled by default | Shows a score for the officer to judge when model files are configured |
-
-The checks run in a small FastAPI service. Tesseract handles text; OpenCV computes photo sharpness and compares names/dates with plain code. If OCR cannot read a field, the result says it is unavailable and asks the officer to check. The service does not return a full Aadhaar number. Face comparison stays off by default; it needs both properly licensed model files and properly licensed synthetic face photos before it can be enabled.
-
-**OCR language scope:** the demo cards use English. Tesseract assumes English when no language is specified, and this service currently does not request Gujarati OCR. Real Aadhaar cards may contain Gujarati text, which this demo is not validated to read. Gujarati OCR would require the Gujarati trained data (for example, Debian's `tesseract-ocr-guj`) in the runtime image and an explicit `eng+guj` language setting, followed by tests with synthetic Gujarati cards. See the [Tesseract language usage](https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html) and [Debian Gujarati language-data package](https://packages.debian.org/bookworm/tesseract-ocr-guj).
-
-How it is kept honest:
-
-- The officer sees the evidence (for example both photos side by side), not just a verdict.
-- Approving is a deliberate button press, and returns and rejections require a reason. The AI can draft the reason, the officer edits it.
-- The history records what the AI suggested next to what the officer chose, so overrides are visible.
-- Face matching on small Aadhaar photos can be wrong, so it is a score and never a decision.
-
-I chose not to use RAG: the only documents in the process are an Aadhaar card and a photo, so there is no knowledge base to search.
-
-## How I would measure impact
-
-There is no pilot data yet, so no measured impact numbers are claimed. The metrics to collect before and after a pilot are:
-
-- Time from submission to decision.
-- Share of applications returned more than once.
-- Officer time spent per application.
-- Number of RTO visits per applicant.
-- How often officers override an AI suggestion (a high rate means the AI is not helping).
-
-**Why I expect it to work:** problems such as a blurry photo or a name mismatch are caught on the first review instead of the second or third, and the officer starts each application with the evidence already in front of them.
-
-## Main technical decisions
-
-- **Monorepo with two apps.** `web` (Next.js) for the dashboard, `ai-service` (Python, FastAPI) for OCR, optional face comparison and photo checks.
-- **Postgres with a separate events table.** One row per application plus one row per event, so questions like "which applications were returned more than once?" are simple queries.
-- **All workflow rules in one file** (`web/lib/workflow.ts`), so the allowed moves are easy to read and test.
-- **Gujarati and English** through `web/languages/en.json` and `web/languages/gu.json`, with a language toggle. Applicant language is stored so correction drafts use the applicant's selected language; synthetic applications #5–#7 use Gujarati to make translated drafts visible in the demo.
-- **No RAG, no vision LLM** for the first version. OCR, a face-comparison model and plain code cover every check.
-- **Fake data only.** Sample names, phone numbers, faces and Aadhaar-style cards are all made up.
-- **Public application codes are separate from internal numeric database IDs.** Existing application/event relationships and officer routes can keep their internal IDs.
-
-## Project structure
-
-```
-licence-desk/
-├── README.md
-├── AGENTS.md        # how this project is built and how to hand it off
-├── docs/
-├── db/              # base schema and forward-only migrations
-├── web/             # self-contained Next.js app and npm project
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── next.config.ts
-│   ├── tsconfig.json
-│   ├── .env.example
-│   ├── lib/workflow.ts
-│   ├── data/sample-application.ts
-│   ├── languages/   # English and Gujarati UI strings
-│   └── public/samples/ # synthetic photos and Aadhaar-style cards
-└── ai-service/      # Python FastAPI OCR and photo-check service
+```text
+.
+├── ai-service/        # FastAPI AI document-check service
+├── db/
+│   ├── migrations/    # Forward-only SQL migrations
+│   ├── migrate.ts     # Migration runner
+│   └── schema.sql     # Base database schema
+├── scripts/           # Smoke tests and synthetic document generator
+└── web/               # Next.js application
+    ├── app/           # Public, officer and applicant routes
+    ├── data/          # Synthetic demo application data
+    ├── languages/     # English and Gujarati dictionaries
+    ├── lib/           # Database, sessions, workflow and AI client
+    └── public/        # Static assets and sample documents
 ```
 
-## How to run locally
+## Prerequisites
 
-Use Node.js 22.9 or newer. Run all web npm commands from `web/`. For a new checkout, copy `web/.env.example` to `web/.env` and set `DATABASE_URL`, `PGSSL`, `AI_SERVICE_URL`, `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and an `OFFICER_SESSION_SECRET` of at least 32 characters. Hosted deployments set the same variables in the host's environment settings. The officer login uses one shared demo credential and an 8-hour signed session cookie; it is not individual officer account management. Set `APPLICATION_SUBMISSION_ENABLED=true` only after verifying the hosting path accepts the 5 MB upload limit; the default is off. Applicant tracking, correction/resubmission, slot booking and exam result flows are implemented.
+- Node.js 20 or later (Node 22 recommended)
+- npm
+- PostgreSQL 15 or later
+- Python 3.11
+- Tesseract OCR installed and available on `PATH` if running the AI service locally
 
-Run `npm run test:uploads` from `web/` to check client and server upload validation at the 5 MiB boundary.
+On macOS, Tesseract can be installed with:
 
-For a local demo database, `npm run db:seed-demo-slots` adds three open and one closed fictional exam times after migrations. This command refuses remote database hosts and leaves any existing slots unchanged.
+```bash
+brew install tesseract
+```
 
-```sh
+## Local setup
+
+### 1. Create a local database
+
+Create a **disposable local development database**. For example:
+
+```bash
+createdb licence_desk_local
+```
+
+Use a database name other than `licence_desk` for local development. The migration and seed scripts deliberately include safeguards around the working database.
+
+### 2. Configure the web application
+
+```bash
 cd web
 cp .env.example .env
-npm install
+```
+
+Edit `web/.env` and set the values below. Never commit `.env`.
+
+```dotenv
+DATABASE_URL=postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/licence_desk_local
+PGSSL=false
+
+AI_SERVICE_URL=http://localhost:8000
+
+# Enable only when you want to demonstrate the public application form.
+APPLICATION_SUBMISSION_ENABLED=false
+
+OFFICER_DEMO_USERNAME=choose-a-local-demo-username
+OFFICER_DEMO_PASSWORD=choose-a-strong-local-demo-password
+OFFICER_SESSION_SECRET=replace-with-at-least-32-random-characters
+
+FACE_MATCH_ENABLED=false
+FACE_DETECTOR_MODEL=
+FACE_RECOGNITION_MODEL=
+```
+
+Generate a session secret, for example:
+
+```bash
+openssl rand -hex 32
+```
+
+The officer login is configured through environment variables; there is no default officer password in the repository.
+
+### 3. Install dependencies and initialize the database
+
+From the `web/` directory:
+
+```bash
+npm ci
+npm run db:seed
+npm run db:migrate
+```
+
+`db:seed` is **destructive**: it drops and recreates the Licence Desk tables and loads synthetic sample applications. Run it only against a disposable local database. Never run it against a shared, staging, or production database.
+
+The migration runner is forward-only and skips migrations already recorded in `schema_migrations`. It refuses to migrate a database named `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set. Do not bypass that safeguard unless you have independently verified the target and have a backup.
+
+### 4. Generate synthetic document assets
+
+From the repository root:
+
+```bash
+python3 scripts/generate-sample-documents.py
+```
+
+This creates synthetic sample documents used by the demo. Do not replace them with real identity documents.
+
+### 5. Start the AI service
+
+In a separate terminal, from the repository root:
+
+```bash
+cd ai-service
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Check the service:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Expected response:
+
+```json
+{"status":"ok"}
+```
+
+The AI service uses Tesseract OCR. If Tesseract is not installed or cannot be found, OCR checks may not work even if the API health endpoint responds.
+
+### 6. Start the web application
+
+In another terminal, from `web/`:
+
+```bash
 npm run dev
 ```
 
-In a second terminal, start the AI service from its own directory. Tesseract must also be installed on the host (`brew install tesseract` on macOS; the Dockerfile installs it in the container).
+Open http://localhost:3000.
 
-```sh
-cd ai-service
-python3 -m venv /tmp/licence-desk-ai
-source /tmp/licence-desk-ai/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+For a production build:
+
+```bash
+npm run typecheck
+npm run build
+npm start
 ```
 
-The service URL defaults to `http://localhost:8000` in `.env.example`. Face comparison stays off unless `FACE_MATCH_ENABLED=true` and both model paths are configured. No model files or real face images are included.
+## Demo access
 
-The synthetic review files are reproducible with `npm run samples:generate` from `web/`. They include 20 masked demo identity cards and abstract placeholder portraits (not generated faces), deliberate #2/#20 mismatches, blurry #4/#9 photos, and old/new photos for resubmitted applications. All cards are visibly marked as samples and use masked numbers.
+### Officer portal
 
-**Seed safety:** run database scripts from `web/`. `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
+- **Live application:** https://license-deck.vercel.app/login/officer
+- **Username:** use the demo username supplied privately by the project owner.
+- **Password:** use the current demo password supplied privately by the project owner.
 
-For an empty disposable database, set its `DATABASE_URL` in `web/.env`, then from `web/` run `npm run db:seed` followed by `npm run db:migrate`. Never run the seed command against a database with data you want to keep.
+Officer credentials are deployment secrets and are intentionally not printed in this README, committed to source control, or embedded in the application. They are configured with `OFFICER_DEMO_USERNAME`, `OFFICER_DEMO_PASSWORD`, and `OFFICER_SESSION_SECRET`.
 
-## Vercel
+For a local setup, create your own credentials in `web/.env`. Do not reuse production credentials.
 
-Set the Vercel **Root Directory** to `web`. Vercel will then install from `web/package-lock.json` and find the Next.js build output under `web/.next`. Add the environment variables listed above in Vercel's project settings; do not upload `web/.env`.
+### Applicant tracking
 
-The production build and `npm run typecheck` completed successfully on 21 Dec 2026. `/health` and `/analyze` were checked locally with synthetic test images. The officer/applicant browser flow was also exercised against a disposable database; the working database retained 20 applications, 53 events and a queue of 7. The AI Docker image was not built locally because Docker is unavailable in this environment.
+Use the sample applicant record:
 
-## Live demo
+- **Application ID:** `LD-KAVITA-PATEL-2001`
+- **Registered phone:** `9000000001`
+- **Demo OTP:** `123456`
+- **Tracking page:** https://license-deck.vercel.app/track
 
-**TODO.** Link and test login credentials will be added here after deployment.
+These are synthetic demo values. The OTP is intentionally visible in the demo verification flow and is not suitable for real authentication.
 
-**Deployment blocker:** no host has been selected yet. The AI service needs a host that can build and run the checked-in Dockerfile, and PostgreSQL hosting still needs a decision.
+## Upload constraints
+
+- Applicant photo: JPG or PNG, maximum 5 MB.
+- Aadhaar document: JPG, PNG or PDF, maximum 5 MB.
+- File size, MIME type and file signatures are validated server-side.
+
+Use only synthetic documents in demonstrations.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `PGSSL` | Set to `true` when the database connection requires SSL |
+| `AI_SERVICE_URL` | Base URL of the FastAPI service |
+| `APPLICATION_SUBMISSION_ENABLED` | Set to `true` to enable the public application submission action |
+| `OFFICER_DEMO_USERNAME` | Configured officer demo username |
+| `OFFICER_DEMO_PASSWORD` | Configured officer demo password |
+| `OFFICER_SESSION_SECRET` | Secret used to protect officer sessions; use at least 32 characters |
+| `FACE_MATCH_ENABLED` | Optional face-match feature flag |
+| `FACE_DETECTOR_MODEL` | Optional face detector model path/configuration |
+| `FACE_RECOGNITION_MODEL` | Optional face recognition model path/configuration |
+
+Keep all secrets in local environment files or deployment secret settings. Never add credentials, database URLs, private keys, or real applicant information to Git.
+
+## Useful commands
+
+Run these from `web/` unless noted otherwise:
+
+```bash
+npm run dev             # Start Next.js development server
+npm run typecheck       # TypeScript validation
+npm run build           # Production build
+npm run test:uploads    # Upload validation tests
+npm run db:migrate      # Apply pending SQL migrations
+npm run db:seed         # DESTRUCTIVE: reset a disposable database and load demo data
+npm run db:seed-demo-slots  # Add local synthetic exam slots if none exist
+```
+
+Browser smoke test setup (from the repository root):
+
+```bash
+python3 -m pip install playwright
+python3 -m playwright install chromium
+```
+
+The smoke test reads `OFFICER_USERNAME` and `OFFICER_PASSWORD` from the environment or prompts for them. Example:
+
+```bash
+export OFFICER_USERNAME="your-demo-username"
+export OFFICER_PASSWORD="your-demo-password"
+python3 scripts/smoke_test_v2.py
+```
+
+The smoke test is primarily read-only, but its AI-check action can append an AI analysis event to an application's history. Do not use it against data where that event would be inappropriate. Avoid sharing Playwright traces or videos publicly because they may contain session data or typed content.
+
+## Security and demo-data notes
+
+- Use synthetic applicant identities and documents only.
+- Do not commit `.env` files or share database connection strings.
+- Rotate any credential or database password that has been exposed.
+- Keep production officer credentials private and distribute them through a secure channel.
+- Do not run the destructive seed command against a working or production database.
+- AI findings are decision support only; officers make the final application decision.
+- The demo OTP is not a production authentication mechanism.
+- Confirm deployment environment variables and database backups before changing production configuration.
+
+## Current demo limitations
+
+This repository is a demonstration project, not a production government identity-verification service. The demo OTP is fixed, the officer account is environment-configured, and face matching is optional and disabled by default in the sample configuration. Production use would require real identity-provider integrations, robust OTP delivery, operational monitoring, privacy/security review, retention controls and formal authorization.
+
+## License
+
+No license file is included in this repository. All rights reserved unless a separate license is added.

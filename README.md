@@ -2,7 +2,7 @@
 
 A bilingual driving licence application platform for applicants and RTO officers. Applicants can apply, track their application and respond to correction requests. Officers review applications with AI assistance and always make the final decision.
 
-> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, AI review checks and synthetic review documents are implemented. Three migrations are applied locally; the database still has 20 applications, 53 events, and a queue of 7. Applicant submission and correction/resubmission remain to be built.
+> **Status (21 Dec 2026):** the officer dashboard, PostgreSQL-backed decisions, public landing page, officer login, applicant tracking, AI review checks and synthetic review documents are implemented. Four migrations are applied locally; the database has 20 applications, 53 events, a queue of 7, and three Gujarati-language applicants. Applicant submission and correction/resubmission remain to be built.
 
 ## The problem
 

@@ -42,11 +42,11 @@ export default function ApplicantTrack({ application }: { application: SampleApp
           <p className="demo-otp-note">{t.applicant.demoOtp.replace("{otp}", DEMO_OTP)}</p>
           <form action={formAction} className="login-form">
             <label htmlFor="application-code">{t.applicant.applicationCode}</label>
-            <input id="application-code" name="applicationCode" type="text" autoCapitalize="characters" autoComplete="off" required />
+            <input id="application-code" name="applicationCode" type="text" autoCapitalize="characters" autoComplete="off" placeholder={t.applicant.applicationCodePlaceholder} required />
             <label htmlFor="registered-phone">{t.applicant.registeredPhone}</label>
-            <input id="registered-phone" name="phone" type="tel" autoComplete="tel" required />
+            <input id="registered-phone" name="phone" type="tel" autoComplete="tel" placeholder={t.applicant.phonePlaceholder} required />
             <label htmlFor="applicant-otp">{t.applicant.otp}</label>
-            <input id="applicant-otp" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" required />
+            <input id="applicant-otp" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder={DEMO_OTP} required />
             {state.error && <p className="decision-error" role="alert">{t.applicant.errors[state.error as keyof typeof t.applicant.errors]}</p>}
             <button className="landing-primary" type="submit" disabled={pending}>{pending ? t.applicant.verifying : t.applicant.verify}</button>
           </form>

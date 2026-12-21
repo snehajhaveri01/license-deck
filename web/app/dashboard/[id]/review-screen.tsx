@@ -85,7 +85,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
   };
 
   return <>
-    <main className="page">
+    <main className="page review-page">
       <Link className="back-link" href="/dashboard">← {t.review.back}</Link>
       <div className="review-heading">
         <div><p className="eyebrow">{t.review.application} #{a.id}</p><h1>{a.applicantName}</h1></div>
@@ -111,7 +111,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
           </div>}
           {saving && <p className="saving-note" role="status">{t.review.saving}</p>}
         </section>}
-        <section className="card">
+        <section className="card review-details-card">
           <div className="card-head"><h2 className="card-title">{t.review.applicantDetails}</h2></div>
           <dl className="details-grid">
             <div><dt>{t.review.licence}</dt><dd>{t[a.licenceType]}</dd></div>
@@ -123,7 +123,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
             <div><dt>{t.review.returns}</dt><dd>{a.returnCount}</dd></div>
           </dl>
         </section>
-        <section className="card">
+        <section className="card review-ai-card">
           <div className="card-head"><h2 className="card-title">{t.review.aiEvidence}</h2><p className="card-hint">{t.review.aiReminder}</p></div>
           {(a.status === "submitted" || a.status === "processing") && <div className="ai-actions">
             <button type="button" className="decision-button secondary" disabled={aiRunning} onClick={runChecks}>{aiRunning ? t.review.ai.running : t.review.ai.run}</button>
@@ -145,7 +145,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
             {latestAnalysis.photo_comparison && "verdict" in latestAnalysis.photo_comparison && <p><strong>{t.review.ai.resubmissionPhoto}:</strong> {latestAnalysis.photo_comparison.previous_score} → {latestAnalysis.photo_comparison.new_score} · {t.review.ai.comparisons[latestAnalysis.photo_comparison.verdict]}</p>}
           </div>}
         </section>
-        <section className="card">
+        <section className="card review-documents-card">
           <div className="card-head"><h2 className="card-title">{t.review.documents}</h2></div>
           {a.previousPhotoUrl && <PhotoCompare oldSrc={a.previousPhotoUrl} newSrc={a.photoUrl} oldLabel={t.review.ai.previousPhoto} newLabel={t.review.applicantPhoto} oldShortLabel={t.review.ai.oldPhotoShort} newShortLabel={t.review.ai.newPhotoShort} help={t.review.ai.compareHelp} oldScore={latestAnalysis?.photo_comparison && "previous_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.previous_score : undefined} newScore={latestAnalysis?.photo_comparison && "new_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.new_score : undefined} />}
           <div className="document-grid">
@@ -154,7 +154,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
             <figure><ZoomableImage src={a.aadhaarUrl} alt={t.review.aadhaar} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.aadhaar}</figcaption></figure>
           </div>
         </section>
-        <section className="card">
+        <section className="card review-history-card">
           <div className="card-head"><h2 className="card-title">{t.review.history}</h2></div>
           <ol className="history-list">{a.events.map((event, i) => <li key={`${event.at}-${i}`}>
             <div className="history-top"><strong>{t.review.events[event.type as keyof typeof t.review.events] ?? event.type.replaceAll("_", " ")}</strong><time>{date(event.at)}</time></div>

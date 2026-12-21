@@ -33,9 +33,9 @@ export default function OfficerLoginPage() {
         <p className="card-hint">{t.auth.demoLoginNote}</p>
         <form action={formAction} className="login-form">
           <label htmlFor="officer-username">{t.auth.username}</label>
-          <input id="officer-username" name="username" type="text" autoComplete="username" required />
+          <input id="officer-username" name="username" type="text" autoComplete="username" placeholder={t.auth.usernamePlaceholder} required />
           <label htmlFor="officer-password">{t.auth.password}</label>
-          <input id="officer-password" name="password" type="password" autoComplete="current-password" required />
+          <input id="officer-password" name="password" type="password" autoComplete="current-password" placeholder={t.auth.passwordPlaceholder} required />
           {state.error && <p className="decision-error" role="alert">{t.auth.errors[state.error as keyof typeof t.auth.errors]}</p>}
           <button className="landing-primary" type="submit" disabled={pending}>{pending ? t.auth.signingIn : t.auth.signIn}</button>
         </form>

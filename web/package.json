@@ -10,6 +10,7 @@
     "test:uploads": "node --import tsx --test lib/upload-validation.test.ts",
     "db:seed": "node --env-file-if-exists=.env --import tsx data/seed.ts",
     "db:migrate": "node --env-file-if-exists=.env --import tsx ../db/migrate.ts",
+    "db:seed-demo-slots": "node --env-file-if-exists=.env --import tsx data/seed-demo-slots.ts",
     "samples:generate": "python3 ../scripts/generate-sample-documents.py"
   },
   "dependencies": {

@@ -9,7 +9,6 @@ import gu from "../../../languages/gu.json";
 import type { SampleApplication } from "../../../data/sample-application";
 import { recordOfficerDecision, runAiChecks, startOfficerReview, submitDrivingTestResult } from "./actions";
 import StatusBadge from "../../../components/status-badge";
-import PhotoCompare from "../../../components/photo-compare";
 import ZoomableImage from "../../../components/zoomable-image";
 import { useOfficerLanguage } from "../../../components/officer-shell";
 
@@ -134,7 +133,10 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
             <button type="button" className="decision-button approve" disabled={startingReview} onClick={beginReview}>
               {startingReview ? t.review.starting : t.review.startReview}
             </button>
+            <button type="button" className="decision-button secondary" disabled={aiRunning} onClick={runChecks}>{aiRunning ? t.review.ai.running : t.review.ai.run}</button>
           </div>
+          {aiRunning && <div className="ai-progress ai-progress-inline" role="status" aria-live="polite"><p className="ai-waking">{t.review.ai.waking}</p><div className="progress-track" aria-hidden="true"><span /></div></div>}
+          {aiError && <p className="decision-error" role="alert">{t.review.ai.errors[aiError as keyof typeof t.review.ai.errors] ?? t.review.ai.errors.unavailable}</p>}
         </section>}
         {a.status === "scheduled" && a.licenceType === "permanent" && <section className="card decision-card">
           <div className="card-head"><h2 className="card-title">{t.review.drivingTest.title}</h2><p className="card-hint">{a.examSlot ? date(a.examSlot) : t.review.drivingTest.noSlotDate}</p></div>
@@ -149,9 +151,12 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
           <div className="card-head"><h2 className="card-title">{t.review.decision}</h2><p className="card-hint">{t.review.decisionHint}</p></div>
           <div className="decision-actions">
             <button type="button" className="decision-button approve" disabled={saving} onClick={() => applyDecision("approve")}>{saving ? t.review.saving : t.review.approve}</button>
+            <button type="button" className="decision-button secondary" disabled={aiRunning} onClick={runChecks}>{aiRunning ? t.review.ai.running : t.review.ai.run}</button>
             <button type="button" className="decision-button secondary" disabled={saving} onClick={() => { setSaveError(null); setPendingAction("return"); setReason(draftReason("return")); setCorrections([{ fieldKey: "photo", issue: "", instruction: "" }]); }}>{t.review.return}</button>
             <button type="button" className="decision-button reject" disabled={saving} onClick={() => { setSaveError(null); setPendingAction("reject"); setReason(draftReason("reject")); setCorrections([]); }}>{t.review.reject}</button>
           </div>
+          {aiRunning && <div className="ai-progress ai-progress-inline" role="status" aria-live="polite"><p className="ai-waking">{t.review.ai.waking}</p><div className="progress-track" aria-hidden="true"><span /></div></div>}
+          {aiError && <p className="decision-error" role="alert">{t.review.ai.errors[aiError as keyof typeof t.review.ai.errors] ?? t.review.ai.errors.unavailable}</p>}
           {pendingAction && <div className="reason-form">
             <label htmlFor="decision-reason">{t.review.reasonRequired}</label>
             <textarea id="decision-reason" value={reason} onChange={(event) => setReason(event.target.value)} rows={3} />
@@ -189,11 +194,6 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         </section>
         <section className="card review-ai-card">
           <div className="card-head"><h2 className="card-title">{t.review.aiEvidence}</h2><p className="card-hint">{t.review.aiReminder}</p></div>
-          {(a.status === "submitted" || a.status === "processing") && <div className="ai-actions">
-            <button type="button" className="decision-button secondary" disabled={aiRunning} onClick={runChecks}>{aiRunning ? t.review.ai.running : t.review.ai.run}</button>
-            {aiRunning && <div className="ai-progress" role="status" aria-live="polite"><p className="ai-waking">{t.review.ai.waking}</p><div className="progress-track" aria-hidden="true"><span /></div></div>}
-            {aiError && <p className="decision-error" role="alert">{t.review.ai.errors[aiError as keyof typeof t.review.ai.errors] ?? t.review.ai.errors.unavailable}</p>}
-          </div>}
           {a.aiFlags.length ? <ul className="evidence-list">{a.aiFlags.map((flag, i) => <li key={i}>{t.review.aiFlags[flag as keyof typeof t.review.aiFlags] ?? t.aiQueueNotes[flag as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}</li>)}</ul> : <p className="empty">{t.review.noFlags}</p>}
           {latestAnalysis && <div className="ai-results">
             <p><strong>{t.review.ai.suggestion}:</strong> {t.review.ai.suggestions[latestAnalysis.suggestion]}</p>
@@ -211,10 +211,9 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         </section>
         <section className="card review-documents-card">
           <div className="card-head"><h2 className="card-title">{t.review.documents}</h2></div>
-          {a.previousPhotoUrl && <PhotoCompare oldSrc={a.previousPhotoUrl} newSrc={a.photoUrl} oldLabel={t.review.ai.previousPhoto} newLabel={t.review.applicantPhoto} oldShortLabel={t.review.ai.oldPhotoShort} newShortLabel={t.review.ai.newPhotoShort} help={t.review.ai.compareHelp} oldScore={latestAnalysis?.photo_comparison && "previous_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.previous_score : undefined} newScore={latestAnalysis?.photo_comparison && "new_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.new_score : undefined} />}
           <div className="document-grid">
-            <figure><ZoomableImage src={a.photoUrl} alt={t.review.applicantPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.applicantPhoto}</figcaption></figure>
             {a.previousPhotoUrl && <figure><ZoomableImage src={a.previousPhotoUrl} alt={t.review.ai.previousPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.ai.previousPhoto}</figcaption></figure>}
+            <figure><ZoomableImage src={a.photoUrl} alt={t.review.applicantPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.applicantPhoto}</figcaption></figure>
             <figure><ZoomableImage src={a.aadhaarUrl} alt={t.review.aadhaar} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.aadhaar}</figcaption></figure>
           </div>
         </section>

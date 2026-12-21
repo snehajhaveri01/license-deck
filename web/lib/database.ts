@@ -56,7 +56,7 @@ interface EventRow extends QueryResultRow {
 const iso = (value: Date | string) => value instanceof Date ? value.toISOString() : value;
 export type OfficerDecisionAction = "approve" | "return" | "reject";
 type StartReviewResult = { ok: true } | { ok: false; error: "not_found" | "invalid_transition" | "save_failed" };
-export interface ExamSlot { id: number; licenceType: "learner" | "permanent"; startsAt: string; capacity: number; isOpen: boolean; booked: number; }
+export interface ExamSlot { id: number; licenceType: "learner" | "permanent"; startsAt: string; capacity: number; isOpen: boolean; isDemo: boolean; booked: number; }
 export interface StoredUpload { type: "photo" | "aadhaar"; filename: string; mimeType: string; bytes: Buffer; }
 type DecisionFailure = "not_found" | "invalid_transition" | "reason_required" | "corrections_required" | "save_failed";
 type DecisionResult = { ok: true } | { ok: false; error: DecisionFailure };
@@ -229,9 +229,9 @@ export async function saveOfficerStartReview(applicationId: number, officerId: n
 export async function getExamSlots(): Promise<ExamSlot[]> {
   const result = await db.query<{
     id: number; licence_type: "learner" | "permanent"; starts_at: Date | string;
-    capacity: number; is_open: boolean; booked: string;
+    capacity: number; is_open: boolean; is_demo: boolean; booked: string;
   }>(
-    `SELECT s.id, s.licence_type, s.starts_at, s.capacity, s.is_open,
+    `SELECT s.id, s.licence_type, s.starts_at, s.capacity, s.is_open, s.is_demo,
             count(a.id) FILTER (WHERE a.status = 'scheduled') AS booked
      FROM exam_slots s
      LEFT JOIN applications a ON a.exam_slot_id = s.id
@@ -239,16 +239,16 @@ export async function getExamSlots(): Promise<ExamSlot[]> {
   );
   return result.rows.map((row) => ({
     id: row.id, licenceType: row.licence_type, startsAt: iso(row.starts_at), capacity: row.capacity,
-    isOpen: row.is_open, booked: Number(row.booked),
+    isOpen: row.is_open, isDemo: row.is_demo, booked: Number(row.booked),
   }));
 }
 
 export async function getAvailableExamSlots(licenceType: "learner" | "permanent"): Promise<ExamSlot[]> {
   const result = await db.query<{
     id: number; licence_type: "learner" | "permanent"; starts_at: Date | string;
-    capacity: number; is_open: boolean; booked: string;
+    capacity: number; is_open: boolean; is_demo: boolean; booked: string;
   }>(
-    `SELECT s.id, s.licence_type, s.starts_at, s.capacity, s.is_open,
+    `SELECT s.id, s.licence_type, s.starts_at, s.capacity, s.is_open, s.is_demo,
             count(a.id) FILTER (WHERE a.status = 'scheduled') AS booked
      FROM exam_slots s
      LEFT JOIN applications a ON a.exam_slot_id = s.id
@@ -256,7 +256,7 @@ export async function getAvailableExamSlots(licenceType: "learner" | "permanent"
      GROUP BY s.id HAVING count(a.id) FILTER (WHERE a.status = 'scheduled') < s.capacity
      ORDER BY s.starts_at ASC`, [licenceType],
   );
-  return result.rows.map((row) => ({ id: row.id, licenceType: row.licence_type, startsAt: iso(row.starts_at), capacity: row.capacity, isOpen: row.is_open, booked: Number(row.booked) }));
+  return result.rows.map((row) => ({ id: row.id, licenceType: row.licence_type, startsAt: iso(row.starts_at), capacity: row.capacity, isOpen: row.is_open, isDemo: row.is_demo, booked: Number(row.booked) }));
 }
 
 export async function createApplicantApplication(input: {

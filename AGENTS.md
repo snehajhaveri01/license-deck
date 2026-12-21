@@ -128,6 +128,7 @@ The single source of truth is `web/lib/workflow.ts`.
 ### Examination slot management
 
 - Officers create and close available examination slots through a protected officer-managed screen. Applicants only see persisted open slots for their licence type; booking must check capacity while locking the slot row.
+- Optional demo slot fixtures are added only by the local-only `npm run db:seed-demo-slots` command. It refuses remote DB hosts and leaves existing slots unchanged; never treat those examples as an actual office schedule.
 
 ### Applicant and examination implementation decisions
 
@@ -300,7 +301,7 @@ The production build passed on 21 Dec 2026 after the AI review integration.
 - Use Motion for the requested brief counter and saved-message feedback only; use native range and dialog elements for keyboard-operated photo comparison and zoom.
 - Keep one officer header and language state in the protected dashboard layout so dashboard-to-review navigation does not remount or flash the header.
 - Keep photo comparison labels short at the image edge; retain the full translated photo names in document captions for narrow screens.
-- Keep the pending officer queue separate from an all-applications view with a filter for each workflow status.
+- Show the pending officer queue and all-applications view as Queue / All tabs in one applications panel, so the same applications are not displayed in two stacked lists. Keep all-status, licence-type, search and sort filters in the All tab.
 - Label the `awaiting_slot` filter as “Approved · Awaiting slot” because approve is a transition into that existing workflow status, not a separate status.
 - Keep applicant tracking on public `LD-...` IDs. Use sample ID, matching sample phone and demo OTP in translated placeholders; numeric `#id` values remain officer-facing internal references.
 - Align the review page to the shared header container; use a consistent two-column details/AI area and full-width documents/history sections.

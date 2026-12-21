@@ -18,6 +18,7 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
   const { lang } = useOfficerLanguage();
   const t = dictionaries[lang];
   const [selectedStatus, setSelectedStatus] = useState<Status | "all">("all");
+  const [applicationView, setApplicationView] = useState<"queue" | "all">("queue");
   const [query, setQuery] = useState("");
   const [licenceType, setLicenceType] = useState<"all" | "learner" | "permanent">("all");
   const [sortOrder, setSortOrder] = useState<"oldest" | "newest">("oldest");
@@ -80,124 +81,83 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
           </div>
         </section>
 
-        <div className="grid">
-          <section className="card">
-            <div className="card-head">
-              <h2 className="card-title">{t.pending}</h2>
-              <p className="card-hint">{t.pendingHint}</p>
-            </div>
-            {queue.length === 0 ? (
-              <div className="empty">{t.noPending}</div>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{t.colApplicant}</th>
-                      <th>{t.colType}</th>
-                      <th>{t.colStatus}</th>
-                      <th>{t.colWaiting}</th>
-                      <th>{t.colNotes}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {queue.map((a) => {
-                      const d = daysWaiting(a.queueSince, DEMO_NOW);
-                      return (
-                        <tr className="row" key={a.id}>
-                          <td>
-                            <Link className="applicant-link" href={`/dashboard/${a.id}`}>
-                            <div className="name">{a.applicantName}</div>
-                            <div className="id">{a.applicationCode ?? `#${a.id}`}</div>
-                            </Link>
-                          </td>
-                          <td>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
-                          <td>
-                            <StatusBadge status={a.status} label={t.status[a.status]} />
-                          </td>
-                          <td>
-                            <span className={d >= OLD_AFTER_DAYS ? "waiting old" : "waiting"}>{dayText(d)}</span>
-                          </td>
-                          <td>
-                            {a.aiFlags.length === 0 ? (
-                              <span className="note-none">{t.none}</span>
-                            ) : (
-                              <div className="note">
-                                {t.aiQueueNotes[a.aiFlags[0] as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}
-                                {a.aiFlags.length > 1 && (
-                                  <span className="note-more"> {t.noteMany.replace("{n}", String(a.aiFlags.length - 1))}</span>
-                                )}
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+        <div className="grid dashboard-content-grid">
+          <section className="card application-panel">
+            <div className="application-panel-top">
+              <div className="card-head">
+                <h2 className="card-title">{t.applicationsTitle}</h2>
+                <p className="card-hint">{applicationView === "queue" ? t.pendingHint : t.allApplicationsHint}</p>
               </div>
-            )}
+              <div className="application-tabs" role="group" aria-label={t.applicationsTitle}>
+                <button type="button" aria-pressed={applicationView === "queue"} className={applicationView === "queue" ? "application-tab active" : "application-tab"} onClick={() => setApplicationView("queue")}>
+                  {t.queueTab}<span className="application-tab-count">{queue.length}</span>
+                </button>
+                <button type="button" aria-pressed={applicationView === "all"} className={applicationView === "all" ? "application-tab active" : "application-tab"} onClick={() => setApplicationView("all")}>
+                  {t.allTab}<span className="application-tab-count">{apps.length}</span>
+                </button>
+              </div>
+            </div>
+            <div className="applications-view-panel">
+              {applicationView === "queue" ? (
+                queue.length === 0 ? <div className="empty application-empty">{t.noPending}</div> :
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>{t.colApplicant}</th><th>{t.colType}</th><th>{t.colStatus}</th><th>{t.colWaiting}</th><th>{t.colNotes}</th></tr></thead>
+                    <tbody>{queue.map((a) => {
+                      const d = daysWaiting(a.queueSince, DEMO_NOW);
+                      return <tr className="row" key={a.id}>
+                        <td><Link className="applicant-link" href={`/dashboard/${a.id}`}><span className="name">{a.applicantName}</span><span className="id">{a.applicationCode ?? `#${a.id}`}</span></Link></td>
+                        <td>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
+                        <td><StatusBadge status={a.status} label={t.status[a.status]} /></td>
+                        <td><span className={d >= OLD_AFTER_DAYS ? "waiting old" : "waiting"}>{dayText(d)}</span></td>
+                        <td>{a.aiFlags.length === 0 ? <span className="note-none">{t.none}</span> : <div className="note">{t.aiQueueNotes[a.aiFlags[0] as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}{a.aiFlags.length > 1 && <span className="note-more"> {t.noteMany.replace("{n}", String(a.aiFlags.length - 1))}</span>}</div>}</td>
+                      </tr>;
+                    })}</tbody>
+                  </table>
+                </div>
+              ) : <>
+                <div className="application-filter-bar">
+                  <label className="application-search-field"><span>{t.searchApplications}</span><input id="application-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.searchPlaceholder} /></label>
+                  <label><span>{t.statusFilter}</span><select id="application-status-filter" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value as Status | "all")}>
+                    <option value="all">{t.allStatuses}</option>
+                    {Object.entries(t.status).map(([status, label]) => <option key={status} value={status}>{status === "awaiting_slot" ? t.approvedAwaitingSlot : label}</option>)}
+                  </select></label>
+                  <label><span>{t.licenceFilter}</span><select id="application-licence-filter" value={licenceType} onChange={(event) => setLicenceType(event.target.value as "all" | "learner" | "permanent")}>
+                    <option value="all">{t.allLicenceTypes}</option><option value="learner">{t.learner}</option><option value="permanent">{t.permanent}</option>
+                  </select></label>
+                  <label><span>{t.sortBy}</span><select id="application-sort" value={sortOrder} onChange={(event) => setSortOrder(event.target.value as "oldest" | "newest")}>
+                    <option value="oldest">{t.sortOldest}</option><option value="newest">{t.sortNewest}</option>
+                  </select></label>
+                  <span className="filter-count" role="status">{t.showingApplications.replace("{n}", String(allApplications.length))}</span>
+                </div>
+                {allApplications.length === 0 ? <p className="empty application-empty">{t.noMatchingApplications}</p> : <div className="table-wrap">
+                  <table className="all-applications-table">
+                    <thead><tr><th>{t.colApplicant}</th><th>{t.colType}</th><th>{t.colStatus}</th><th>{t.colUpdated}</th></tr></thead>
+                    <tbody>{allApplications.map((application) => {
+                      const latestEvent = application.events[application.events.length - 1];
+                      return <tr className="row" key={application.id}>
+                        <td><Link className="applicant-link" href={`/dashboard/${application.id}`}><span className="name">{application.applicantName}</span><span className="id">{application.applicationCode ?? `#${application.id}`}</span></Link></td>
+                        <td>{application.licenceType === "learner" ? t.learner : t.permanent}</td>
+                        <td><StatusBadge status={application.status} label={t.status[application.status]} /></td>
+                        <td>{dateOf(latestEvent?.at ?? application.queueSince)}</td>
+                      </tr>;
+                    })}</tbody>
+                  </table>
+                </div>}
+              </>}
+            </div>
           </section>
 
           <section className="card">
-            <div className="card-head">
-              <h2 className="card-title">{t.todaysTests}</h2>
-            </div>
-            {tests.length === 0 ? (
-              <div className="empty">{t.noTests}</div>
-            ) : (
-              <ul className="test-list">
-                {tests.map((a) => (
-                  <li className="test" key={a.id}>
-                    <div>
-                      <div className="name">{a.applicantName}</div>
-                      <div className="id">#{a.id}</div>
-                    </div>
-                    <div className="test-time">{timeOf(a.examSlot!)}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="card-head"><h2 className="card-title">{t.todaysTests}</h2></div>
+            {tests.length === 0 ? <div className="empty">{t.noTests}</div> : <ul className="test-list">
+              {tests.map((a) => <li className="test" key={a.id}>
+                <div><div className="name">{a.applicantName}</div><div className="id">#{a.id}</div></div>
+                <div className="test-time">{timeOf(a.examSlot!)}</div>
+              </li>)}
+            </ul>}
           </section>
         </div>
-
-        <section className="card all-applications-card">
-          <div className="card-head all-applications-head">
-            <div><h2 className="card-title">{t.allApplications}</h2><p className="card-hint">{t.allApplicationsHint}</p></div>
-            <div className="application-filter">
-              <label htmlFor="application-search">{t.searchApplications}</label>
-              <input id="application-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.searchPlaceholder} />
-              <label htmlFor="application-status-filter">{t.statusFilter}</label>
-              <select id="application-status-filter" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value as Status | "all")}>
-                <option value="all">{t.allStatuses}</option>
-                {Object.entries(t.status).map(([status, label]) => <option key={status} value={status}>{status === "awaiting_slot" ? t.approvedAwaitingSlot : label}</option>)}
-              </select>
-              <label htmlFor="application-licence-filter">{t.licenceFilter}</label>
-              <select id="application-licence-filter" value={licenceType} onChange={(event) => setLicenceType(event.target.value as "all" | "learner" | "permanent")}>
-                <option value="all">{t.allLicenceTypes}</option><option value="learner">{t.learner}</option><option value="permanent">{t.permanent}</option>
-              </select>
-              <label htmlFor="application-sort">{t.sortBy}</label>
-              <select id="application-sort" value={sortOrder} onChange={(event) => setSortOrder(event.target.value as "oldest" | "newest")}>
-                <option value="oldest">{t.sortOldest}</option><option value="newest">{t.sortNewest}</option>
-              </select>
-              <span className="filter-count" role="status">{t.showingApplications.replace("{n}", String(allApplications.length))}</span>
-            </div>
-          </div>
-          {allApplications.length === 0 ? <p className="empty">{t.noMatchingApplications}</p> : <div className="table-wrap">
-            <table className="all-applications-table">
-              <thead><tr><th>{t.colApplicant}</th><th>{t.colType}</th><th>{t.colStatus}</th><th>{t.colUpdated}</th></tr></thead>
-              <tbody>{allApplications.map((application) => {
-                const latestEvent = application.events[application.events.length - 1];
-                return <tr className="row" key={application.id}>
-                  <td><Link className="applicant-link" href={`/dashboard/${application.id}`}><span className="name">{application.applicantName}</span><span className="id">{application.applicationCode ?? `#${application.id}`}</span></Link></td>
-                  <td>{application.licenceType === "learner" ? t.learner : t.permanent}</td>
-                  <td><StatusBadge status={application.status} label={t.status[application.status]} /></td>
-                  <td>{dateOf(latestEvent?.at ?? application.queueSince)}</td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </div>}
-        </section>
       </main>
     </>
   );

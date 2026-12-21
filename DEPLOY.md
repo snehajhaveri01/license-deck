@@ -18,7 +18,7 @@ This runbook describes the three services without choosing a hosting vendor. A h
    DATABASE_URL='postgresql://…' PGSSL=true ALLOW_WORKING_DB_MIGRATIONS=true npm run db:migrate
    ```
 
-4. Verify `SELECT count(*) FROM schema_migrations;`, `SELECT count(*) FROM applications;`, and `SELECT count(*) FROM application_events;` before connecting the web service. After applying all migrations, a seeded demo should show five migrations, 20 applications and 53 events.
+4. Verify `SELECT count(*) FROM schema_migrations;`, `SELECT count(*) FROM applications;`, and `SELECT count(*) FROM application_events;` before connecting the web service. After applying all migrations, a seeded demo should show six migrations, 20 applications and 53 events.
 
 ## 2. Deploy the AI service
 
@@ -53,6 +53,8 @@ Tesseract OCR needs both the Python `pytesseract` wrapper and the system Tessera
 5. Open `/track` and verify an application using its ID, registered phone, and the displayed demo OTP.
 
 Applicant photos accept JPG/PNG up to 5 MB. Aadhaar documents accept JPG/PNG/PDF up to 5 MB. Confirm the host accepts the request size with multipart overhead before enabling submission.
+
+The local-only `db:seed-demo-slots` command adds fictional future schedule examples and refuses remote hosts. Create the actual office schedule from the protected `/dashboard/slots` screen after deployment.
 
 ## Before deployment
 

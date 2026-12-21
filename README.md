@@ -76,7 +76,7 @@ AI recommends. The officer decides. The AI never changes an application's status
 | Is the new photo better than the old one? | Compare blur scores | Lets resubmissions be checked quickly |
 | Does the applicant photo match the Aadhaar photo? | Optional OpenCV YuNet/SFace comparison, disabled by default | Shows a score for the officer to judge when model files are configured |
 
-The checks run in a small FastAPI service. Tesseract handles text; OpenCV computes photo sharpness and compares names/dates with plain code. If OCR cannot read a field, the result says it is unavailable and asks the officer to check. The service does not return a full Aadhaar number. Face comparison stays unavailable until its model files are explicitly configured.
+The checks run in a small FastAPI service. Tesseract handles text; OpenCV computes photo sharpness and compares names/dates with plain code. If OCR cannot read a field, the result says it is unavailable and asks the officer to check. The service does not return a full Aadhaar number. Face comparison stays off by default; it needs both properly licensed model files and properly licensed synthetic face photos before it can be enabled.
 
 How it is kept honest:
 
@@ -146,6 +146,8 @@ uvicorn main:app --reload --port 8000
 ```
 
 The service URL defaults to `http://localhost:8000` in `.env.example`. Face comparison stays off unless `FACE_MATCH_ENABLED=true` and both model paths are configured. No model files or real face images are included.
+
+The synthetic review files are reproducible with `npm run samples:generate`. They include 20 masked demo identity cards and abstract placeholder portraits (not generated faces), deliberate #2/#20 mismatches, blurry #4/#9 photos, and old/new photos for resubmitted applications. All cards are visibly marked as samples and use masked numbers.
 
 **Seed safety:** `npm run db:seed` drops and recreates the Licence Desk tables in the database named by `DATABASE_URL`. It refuses the working database named `licence_desk`; use it only with a new or disposable database. After seeding, run `npm run db:migrate` to apply the forward-only schema updates. The migration command refuses `licence_desk` unless `ALLOW_WORKING_DB_MIGRATIONS=true` is explicitly set after reviewing the migration.
 

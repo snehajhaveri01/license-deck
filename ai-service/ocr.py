@@ -22,12 +22,17 @@ def _normalise_name(value: str) -> str:
 
 def _find_field(lines: list[str], labels: str) -> Optional[str]:
     pattern = re.compile(rf"^(?:{labels})\s*[:\-]?\s*(.+)$", re.IGNORECASE)
-    for line in lines:
+    empty_pattern = re.compile(rf"^(?:{labels})\s*[:\-]?\s*$", re.IGNORECASE)
+    for index, line in enumerate(lines):
         match = pattern.match(line.strip())
         if match:
             value = match.group(1).strip(" :-")
             if value:
                 return value
+        if empty_pattern.match(line.strip()) and index + 1 < len(lines):
+            following = lines[index + 1].strip()
+            if following and not re.match(r"^(date of birth|dob|birth|name|masked demo number)", following, re.IGNORECASE):
+                return following
     return None
 
 
@@ -63,11 +68,12 @@ def read_aadhaar(contents: bytes) -> AadhaarRead:
 
     # Return only the last four digits, even if OCR sees an unmasked synthetic value.
     number_last4 = None
-    for line in lines:
+    for index, line in enumerate(lines):
         if re.search(r"aadhaar|uid|number", line, re.IGNORECASE):
-            masked_match = re.search(r"(\d{4})\s*$", line)
+            nearby = " ".join(lines[index:index + 3])
+            masked_match = re.findall(r"(?<!\d)(\d{4})(?!\d)", nearby)
             if masked_match:
-                number_last4 = masked_match.group(1)
+                number_last4 = masked_match[-1]
                 break
     digit_groups = re.findall(r"(?<!\d)(?:\d[ -]?){12}(?!\d)", text) if not number_last4 else []
     if digit_groups:

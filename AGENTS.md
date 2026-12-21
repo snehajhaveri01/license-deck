@@ -224,13 +224,17 @@ Not implemented yet:
 - Server-validated uploads and document storage flow.
 - Correction request creation, applicant correction checklist, restricted editing, and resubmission.
 - Applicant examination slot selection and score-failure rebooking.
-- Synthetic applicant photos and Aadhaar-style document images for review.
 
 **AI service**
 - FastAPI service and Dockerfile implemented in `ai-service/`.
 - Tesseract OCR, date/name comparison and OpenCV sharpness checks are implemented.
 - The review page can run checks, display translated evidence, save `ai_evidence`/AI history and draft applicant-language reasons.
 - Deployment and model-file licensing/configuration for optional face comparison are still open.
+
+**Synthetic review documents**
+- `scripts/generate-sample-documents.py` creates 20 masked demo identity cards and abstract placeholder portraits under `web/public/samples/`.
+- #2 has the documented minor name mismatch, #20 has the documented DOB mismatch, #4/#9 photos are blurred, and #3 has a blurred earlier photo plus a sharper resubmission.
+- All 20 cards were checked with OCR; only the intended #2 name and #20 DOB mismatches appeared. The photo blur and #3 sharpness comparison were checked.
 
 **Latest technical fix**
 - Database birth-date values are converted to strings to prevent a React rendering error.
@@ -239,34 +243,26 @@ Not implemented yet:
 
 ### Not done
 
-**1. Applicant submission and workflow**
-- Build the common application form, collision-safe application ID generation, submission, and confirmation.
-- Add downloadable PDF receipt.
-- Implement server-side upload validation and PostgreSQL document storage.
-- Build correction checklist, restricted edits, resubmission, examination slot selection, score-failure rebooking, and related history.
+**Priority 1: local end-to-end and deployment readiness**
+- Run the requested officer/applicant local end-to-end flow with PostgreSQL and FastAPI.
+- Add `DEPLOY.md` with exact web, database and AI service steps; do not deploy in this phase.
+- Configure reviewer credentials and a signing secret through environment variables.
+- Verify the AI Docker image and finalize README local setup.
 
-**2. Synthetic document images**
-- Review pages currently reference sample image paths.
-- Create synthetic applicant photos and Aadhaar-style document images.
-- Use fictional data and synthetic faces only.
-- Ensure all referenced image paths resolve correctly.
+**Priority 2: applicant and exam workflow**
+- Add applicant slot selection and score-failure rebooking.
+- Add officer correction requests, restricted applicant edits and resubmission.
+- Add learner MCQ test flow with 15 questions and 9 correct to pass.
+- Add officer driving-test result and no-show actions.
 
-**3. AI deployment**
-- Run the full Next.js + FastAPI local end-to-end workflow after synthetic files exist.
-- Configure a licensed YuNet/SFace model pair if face comparison is enabled.
-- Deploy later and test the cold start; deployment is not part of this phase.
+**Priority 3: optional applicant submission**
+- Add the common form, collision-safe application IDs, server-validated uploads and PostgreSQL document storage.
+- Add confirmation and browser print/save receipt.
 
-**4. Demo setup**
-- Configure reviewer credentials and a signing secret in `.env` for testing/deployment.
-
-**5. Deployment and submission**
-- Decide PostgreSQL hosting.
-- Deploy Next.js and FastAPI.
-- Test the Python service with a cold start.
-- Complete README setup and run instructions.
-- Test English and Gujarati.
-- Verify the full workflow.
-- Prepare GitHub repository, live link, reviewer credentials and submission email.
+**Deployment and submission**
+- Decide hosted PostgreSQL location and deploy only after local verification.
+- Test the AI service cold start and English/Gujarati workflows.
+- Prepare GitHub link, reviewer credentials and submission email.
 
 The production build passed on 21 Dec 2026 after the AI review integration.
 

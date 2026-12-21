@@ -6,6 +6,47 @@ A bilingual (English/Gujarati) driving-licence application and review portal. Li
 
 > **Demo only.** Use synthetic applicant data and documents. Do not upload real Aadhaar documents or other sensitive personal information to the demo.
 
+## Problem and users
+
+Licence Desk focuses on the driving-licence application review workflow. Applicants need a clear way to submit and track an application, while licensing officers need to review documents, identify missing or inconsistent information, request corrections, record decisions and keep an auditable history.
+
+In a paper-heavy or fragmented process, officers may spend time locating files, checking the same documents repeatedly, following up for corrections and understanding the latest status of an application. Applicants may have limited visibility into what is pending or what they need to do next.
+
+This project is a workflow prototype for demonstrating how a bilingual digital workspace could make those tasks easier. It is not an official government portal and is not connected to an RTO, Parivahan or a government identity database. The workflow is a simplified demonstration, not a claim that every regional licensing office follows exactly these steps.
+
+## Workflow
+
+1. **Application submission:** an applicant submits the common learner/permanent licence application form and the required photo and Aadhaar document.
+2. **Officer queue and review:** the officer sees pending applications, opens an application, reviews the submitted details and documents, and can request AI-assisted checks.
+3. **Decision or correction:** the officer makes the final decision to approve, reject or return the application with specific correction requests. When returned, the applicant can update only the requested fields/documents and resubmit.
+4. **Learner assessment and scheduling:** the applicant can complete the learner MCQ flow and, where enabled, choose an available exam slot.
+5. **Outcome and history:** the relevant outcome is recorded, and the application timeline shows the actions and status changes that have occurred.
+
+The application supports the core officer decisions—approve, reject and return—and preserves a history of workflow events. AI results are supporting evidence, not automatic decisions.
+
+## Where AI helps
+
+The separate Python service provides document-related assistance:
+
+- **OCR and field extraction:** helps read text from submitted documents so an officer can compare extracted details with the application.
+- **Photo-quality checks:** flags image-quality issues that may make a photograph difficult to use.
+- **Face comparison (optional):** can provide a similarity signal when the feature and required models are configured.
+
+These checks are useful because they can reduce repetitive first-pass inspection and bring possible issues to the officer's attention. They can also be wrong: OCR may misread text, image quality varies, and face comparison is not proof of identity. The officer must inspect the evidence and make every final approval, rejection or return decision. The demo must not be used as an authoritative identity-verification system.
+
+## Measuring impact
+
+The project does not claim measured production outcomes. If piloted with an authorized office, I would establish a baseline and compare these indicators before and after adoption:
+
+- **Median time from submission to decision:** measures whether the workflow reduces end-to-end processing time.
+- **Officer time spent on initial document review:** tests whether AI assistance reduces repetitive checking without weakening review quality.
+- **First-pass completeness rate and return rate:** indicates whether applicants submit more complete applications and whether correction requests are becoming more targeted.
+- **Age and size of the pending queue:** shows whether backlogs and long-waiting applications are decreasing.
+- **Time from return to applicant resubmission:** helps identify whether correction instructions are understandable and actionable.
+- **Decision reversals or quality-review findings:** checks that faster processing is not coming at the cost of decision quality.
+
+Metrics should be segmented by application type and relevant service location, with privacy safeguards and no unnecessary personal data in analytics. A pilot should also collect officer and applicant feedback before drawing conclusions.
+
 ## Product areas
 
 - **Public portal:** service landing page and role selection.
@@ -102,7 +143,7 @@ The officer login is configured through environment variables; there is no defau
 
 ### 3. Install dependencies and initialize the database
 
-From the `web/` directory:
+Still inside the `web/` directory:
 
 ```bash
 npm ci
@@ -116,11 +157,13 @@ The migration runner is forward-only and skips migrations already recorded in `s
 
 ### 4. Generate synthetic document assets
 
-From the repository root:
+From the `web/` directory:
 
 ```bash
-python3 scripts/generate-sample-documents.py
+npm run samples:generate
 ```
+
+This invokes `scripts/generate-sample-documents.py` from the repository root and creates synthetic sample documents used by the demo. Do not replace them with real identity documents.
 
 This creates synthetic sample documents used by the demo. Do not replace them with real identity documents.
 

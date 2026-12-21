@@ -78,6 +78,8 @@ AI recommends. The officer decides. The AI never changes an application's status
 
 The checks run in a small FastAPI service. Tesseract handles text; OpenCV computes photo sharpness and compares names/dates with plain code. If OCR cannot read a field, the result says it is unavailable and asks the officer to check. The service does not return a full Aadhaar number. Face comparison stays off by default; it needs both properly licensed model files and properly licensed synthetic face photos before it can be enabled.
 
+**OCR language scope:** the demo cards use English. Tesseract assumes English when no language is specified, and this service currently does not request Gujarati OCR. Real Aadhaar cards may contain Gujarati text, which this demo is not validated to read. Gujarati OCR would require the Gujarati trained data (for example, Debian's `tesseract-ocr-guj`) in the runtime image and an explicit `eng+guj` language setting, followed by tests with synthetic Gujarati cards. See the [Tesseract language usage](https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html) and [Debian Gujarati language-data package](https://packages.debian.org/bookworm/tesseract-ocr-guj).
+
 How it is kept honest:
 
 - The officer sees the evidence (for example both photos side by side), not just a verdict.
@@ -104,7 +106,7 @@ There is no pilot data yet, so no measured impact numbers are claimed. The metri
 - **Monorepo with two apps.** `web` (Next.js) for the dashboard, `ai-service` (Python, FastAPI) for OCR, optional face comparison and photo checks.
 - **Postgres with a separate events table.** One row per application plus one row per event, so questions like "which applications were returned more than once?" are simple queries.
 - **All workflow rules in one file** (`web/lib/workflow.ts`), so the allowed moves are easy to read and test.
-- **Gujarati and English** through `web/languages/en.json` and `web/languages/gu.json`, with a language toggle. Applicant language is stored so correction drafts use the applicant's selected language; existing sample records default to English.
+- **Gujarati and English** through `web/languages/en.json` and `web/languages/gu.json`, with a language toggle. Applicant language is stored so correction drafts use the applicant's selected language; synthetic applications #5–#7 use Gujarati to make translated drafts visible in the demo.
 - **No RAG, no vision LLM** for the first version. OCR, a face-comparison model and plain code cover every check.
 - **Fake data only.** Sample names, phone numbers, faces and Aadhaar-style cards are all made up.
 - **Uploaded documents are stored in PostgreSQL.** The database will keep document versions so corrected uploads do not erase earlier evidence.
@@ -158,3 +160,5 @@ The production build and `npm run typecheck` completed successfully on 21 Dec 20
 ## Live demo
 
 **TODO.** Link and test login credentials will be added here after deployment.
+
+**Deployment blocker:** no host has been selected yet. The AI service needs a host that can build and run the checked-in Dockerfile, and PostgreSQL hosting still needs a decision.

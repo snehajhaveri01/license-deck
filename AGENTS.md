@@ -142,7 +142,8 @@ The single source of truth is `web/lib/workflow.ts`.
 - Use Tesseract OCR through the lightweight `pytesseract` wrapper, with the Tesseract binary installed by the service Dockerfile; it avoids bundling a larger OCR model.
 - Use OpenCV Laplacian variance for photo sharpness. Face comparison is off by default; when enabled, it uses OpenCV YuNet/SFace model files supplied through environment variables and reports unavailable when files or faces are missing.
 - The AI suggestion is a recommendation only: reject for a clear name or DOB mismatch, return for a blurry photo or minor name mismatch, approve only when photo/name/DOB checks all match, and otherwise ask the officer to review manually. It never changes status.
-- Store each application's selected language for officer-written drafts. Existing synthetic applications default to English; future submission saves English or Gujarati.
+- Store each application's selected language for officer-written drafts. Synthetic applications #5–#7 use Gujarati; other samples default to English. Future submission saves English or Gujarati.
+- The current OCR setup uses Tesseract's English default and English sample cards. Gujarati OCR is out of scope until Gujarati trained data is packaged and explicitly requested by the OCR call.
 
 ## Plan
 
@@ -251,9 +252,10 @@ Not implemented yet:
 ### Not done
 
 **Priority 1: remaining deployment readiness**
-- Build and verify the AI Docker image; Docker is not installed locally.
+- Select web, AI and PostgreSQL hosting. The AI host must run the Dockerfile; hosting is the largest remaining blocker.
+- Build and verify the AI image once a Docker-capable environment is available.
 - Configure permanent reviewer credentials and signing secret through the chosen host's secret store.
-- Select hosting providers before performing any deployment; no deployment was performed.
+- No deployment was performed.
 
 **Priority 2: applicant and exam workflow**
 - Add applicant slot selection and score-failure rebooking.
@@ -271,6 +273,11 @@ Not implemented yet:
 - Prepare GitHub link, reviewer credentials and submission email.
 
 The production build passed on 21 Dec 2026 after the AI review integration.
+
+### Demo-language and OCR note (21 Dec 2026)
+- Sample applications #5, #6 and #7 are Gujarati-language applicants so officers can see Gujarati return/reject drafts. Migration `004_demo_applicant_languages.sql` sets them on existing synthetic databases; the seed script preserves the same choice for newly seeded databases.
+- Migration 004 was tested on and dropped with a disposable database, then applied to the working synthetic database with the migration safeguard flag. Read-only verification confirmed 20 applications, 53 events, queue count 7, four migrations and three Gujarati applications. Browser checks confirmed the Gujarati return draft appears for #5–#7 without submitting a decision.
+- README and deployment notes explain that OCR defaults to English, Gujarati training data is not currently installed, and the AI host must run the checked-in Dockerfile because Tesseract is a system executable.
 
 ## UI decisions
 

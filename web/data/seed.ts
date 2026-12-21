@@ -44,12 +44,13 @@ async function main() {
       await client.query(
         `INSERT INTO applications
            (id, applicant_name, phone, email, date_of_birth, address, licence_type, status,
-            queue_since, return_count, exam_slot, previous_application_id, photo_url, aadhaar_url, ai_flags, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+            queue_since, return_count, exam_slot, previous_application_id, photo_url, aadhaar_url, ai_flags, created_at,
+            applicant_language)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
         [
           a.id, a.applicantName, a.phone, a.email, a.dateOfBirth, a.address, a.licenceType, a.status,
           a.queueSince, a.returnCount, a.examSlot ?? null, a.previousApplicationId ?? null,
-          a.photoUrl, a.aadhaarUrl, a.aiFlags, a.events[0].at,
+          a.photoUrl, a.aadhaarUrl, a.aiFlags, a.events[0].at, a.applicantLanguage ?? "en",
         ]
       );
     }

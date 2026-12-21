@@ -17,9 +17,11 @@ This runbook describes the three services without choosing a hosting vendor. A h
    DATABASE_URL='postgresql://…' PGSSL=true ALLOW_WORKING_DB_MIGRATIONS=true npm run db:migrate
    ```
 
-4. Verify `SELECT count(*) FROM schema_migrations;`, `SELECT count(*) FROM applications;`, and `SELECT count(*) FROM application_events;` before connecting the web service. A freshly seeded demo should show three migrations, 20 applications and 53 events.
+4. Verify `SELECT count(*) FROM schema_migrations;`, `SELECT count(*) FROM applications;`, and `SELECT count(*) FROM application_events;` before connecting the web service. A freshly seeded demo should show four migrations, 20 applications and 53 events.
 
 ## 2. Deploy the AI service
+
+Tesseract OCR needs both the Python `pytesseract` wrapper and the system Tesseract executable. The checked-in Dockerfile installs the executable. Choose a service host that can build and run this Dockerfile; a Python-only host without Tesseract will report OCR as unavailable. Gujarati OCR is not configured in V1.
 
 1. Build the service image from the repository root:
 

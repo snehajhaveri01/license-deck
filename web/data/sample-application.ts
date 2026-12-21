@@ -88,6 +88,7 @@ export const sampleApplications: SampleApplication[] = [
   // ---------- PROCESSING (3) ----------
   {
     id: 5, applicantName: "Pooja Solanki", phone: "9000000005", email: "pooja.solanki@example.com",
+    applicantLanguage: "gu",
     dateOfBirth: "2002-05-18", address: "Katargam, Surat", licenceType: "learner", status: "processing",
     queueSince: "2026-12-09T12:00:00+05:30", returnCount: 0,
     aiFlags: ["All checks passed: name, date of birth and photo look consistent"], ...img(5),
@@ -98,6 +99,7 @@ export const sampleApplications: SampleApplication[] = [
   },
   {
     id: 6, applicantName: "Rakesh Chauhan", phone: "9000000006", email: "rakesh.chauhan@example.com",
+    applicantLanguage: "gu",
     dateOfBirth: "1990-09-02", address: "Udhna, Surat", licenceType: "permanent", status: "processing",
     queueSince: "2026-12-11T16:20:00+05:30", returnCount: 0,
     aiFlags: ["Face match score 0.58 (low). Officer should compare both photos"], ...img(6),
@@ -108,6 +110,7 @@ export const sampleApplications: SampleApplication[] = [
   },
   {
     id: 7, applicantName: "Nirali Parmar", phone: "9000000007", email: "nirali.parmar@example.com",
+    applicantLanguage: "gu",
     dateOfBirth: "1999-12-25", address: "Althan, Surat", licenceType: "learner", status: "processing",
     queueSince: "2026-12-13T10:10:00+05:30", returnCount: 0,
     aiFlags: ["Aadhaar date of birth (1999-12-25) matches the form"], ...img(7),

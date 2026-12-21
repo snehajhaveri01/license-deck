@@ -9,6 +9,7 @@ import { logoutOfficer } from "../login/actions";
 import { DEMO_NOW, daysWaiting, officerQueue, todaysDrivingTests, waitingOnApplicant } from "../../lib/queue";
 import { isFinished } from "../../lib/workflow";
 import StatusBadge from "../../components/status-badge";
+import AnimatedCounter from "../../components/animated-counter";
 
 type Lang = "en" | "gu";
 const dictionaries = { en, gu };
@@ -65,19 +66,19 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
 
         <section className="stats">
           <div className="stat primary">
-            <div className="stat-number">{queue.length}</div>
+            <div className="stat-number"><AnimatedCounter value={queue.length} /></div>
             <div className="stat-label">{t.pending}</div>
           </div>
           <div className="stat">
-            <div className="stat-number">{tests.length}</div>
+            <div className="stat-number"><AnimatedCounter value={tests.length} /></div>
             <div className="stat-label">{t.todaysTests}</div>
           </div>
           <div className="stat">
-            <div className="stat-number">{waiting.length}</div>
+            <div className="stat-number"><AnimatedCounter value={waiting.length} /></div>
             <div className="stat-label">{t.waitingApplicant}</div>
           </div>
           <div className="stat">
-            <div className="stat-number">{finished.length}</div>
+            <div className="stat-number"><AnimatedCounter value={finished.length} /></div>
             <div className="stat-label">{t.finished}</div>
           </div>
         </section>
@@ -125,7 +126,7 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
                               <span className="note-none">{t.none}</span>
                             ) : (
                               <div className="note">
-                                {a.aiFlags[0]}
+                                {t.aiQueueNotes[a.aiFlags[0] as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}
                                 {a.aiFlags.length > 1 && (
                                   <span className="note-more"> {t.noteMany.replace("{n}", String(a.aiFlags.length - 1))}</span>
                                 )}

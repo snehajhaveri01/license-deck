@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import en from "../../../languages/en.json";
 import gu from "../../../languages/gu.json";
 import type { SampleApplication } from "../../../data/sample-application";
 import { recordOfficerDecision, runAiChecks } from "./actions";
 import { logoutOfficer } from "../../login/actions";
 import StatusBadge from "../../../components/status-badge";
+import PhotoCompare from "../../../components/photo-compare";
+import ZoomableImage from "../../../components/zoomable-image";
 
 const dictionaries = { en, gu };
 type Lang = "en" | "gu";
@@ -22,6 +25,8 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
   const [saveError, setSaveError] = useState<string | null>(null);
   const [aiRunning, setAiRunning] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [decisionSent, setDecisionSent] = useState<"return" | "reject" | null>(null);
+  const reduceMotion = useReducedMotion();
   const t = dictionaries[lang];
   const applicantText = dictionaries[a.applicantLanguage ?? "en"];
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -70,6 +75,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         setSaveError(result.error);
         return;
       }
+      if (action !== "approve") setDecisionSent(action);
       setPendingAction(null);
       setReason("");
       router.refresh();
@@ -97,6 +103,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         <StatusBadge status={a.status} label={t.status[a.status]} />
       </div>
       {saveError && <p className="decision-error" role="alert">{t.review.errors[saveError as keyof typeof t.review.errors]}</p>}
+      {decisionSent && <motion.p className="decision-sent" role="status" initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }}>{t.review.sentMessage}</motion.p>}
       <div className="review-grid">
         {a.status === "processing" && <section className="card decision-card">
           <div className="card-head"><h2 className="card-title">{t.review.decision}</h2><p className="card-hint">{t.review.decisionHint}</p></div>
@@ -134,7 +141,7 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
             {aiRunning && <div className="ai-progress" role="status" aria-live="polite"><p className="ai-waking">{t.review.ai.waking}</p><div className="progress-track" aria-hidden="true"><span /></div></div>}
             {aiError && <p className="decision-error" role="alert">{t.review.ai.errors[aiError as keyof typeof t.review.ai.errors] ?? t.review.ai.errors.unavailable}</p>}
           </div>}
-          {a.aiFlags.length ? <ul className="evidence-list">{a.aiFlags.map((flag, i) => <li key={i}>{t.review.aiFlags[flag as keyof typeof t.review.aiFlags] ?? flag}</li>)}</ul> : <p className="empty">{t.review.noFlags}</p>}
+          {a.aiFlags.length ? <ul className="evidence-list">{a.aiFlags.map((flag, i) => <li key={i}>{t.review.aiFlags[flag as keyof typeof t.review.aiFlags] ?? t.aiQueueNotes[flag as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}</li>)}</ul> : <p className="empty">{t.review.noFlags}</p>}
           {latestAnalysis && <div className="ai-results">
             <p><strong>{t.review.ai.suggestion}:</strong> {t.review.ai.suggestions[latestAnalysis.suggestion]}</p>
             <p><strong>{t.review.ai.photoSharpness}:</strong> {latestAnalysis.photo.sharpness_score} / 100 · {t.review.ai.photoVerdicts[latestAnalysis.photo.verdict]}</p>
@@ -151,10 +158,11 @@ export default function ReviewScreen({ application: a }: { application: SampleAp
         </section>
         <section className="card">
           <div className="card-head"><h2 className="card-title">{t.review.documents}</h2></div>
+          {a.previousPhotoUrl && <PhotoCompare oldSrc={a.previousPhotoUrl} newSrc={a.photoUrl} oldLabel={t.review.ai.previousPhoto} newLabel={t.review.applicantPhoto} help={t.review.ai.compareHelp} oldScore={latestAnalysis?.photo_comparison && "previous_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.previous_score : undefined} newScore={latestAnalysis?.photo_comparison && "new_score" in latestAnalysis.photo_comparison ? latestAnalysis.photo_comparison.new_score : undefined} />}
           <div className="document-grid">
-            <figure><img src={a.photoUrl} alt={t.review.applicantPhoto} /><figcaption>{t.review.applicantPhoto}</figcaption></figure>
-            {a.previousPhotoUrl && <figure><img src={a.previousPhotoUrl} alt={t.review.ai.previousPhoto} /><figcaption>{t.review.ai.previousPhoto}</figcaption></figure>}
-            <figure><img src={a.aadhaarUrl} alt={t.review.aadhaar} /><figcaption>{t.review.aadhaar}</figcaption></figure>
+            <figure><ZoomableImage src={a.photoUrl} alt={t.review.applicantPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.applicantPhoto}</figcaption></figure>
+            {a.previousPhotoUrl && <figure><ZoomableImage src={a.previousPhotoUrl} alt={t.review.ai.previousPhoto} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.ai.previousPhoto}</figcaption></figure>}
+            <figure><ZoomableImage src={a.aadhaarUrl} alt={t.review.aadhaar} zoomLabel={t.review.ai.zoomImage} closeLabel={t.review.ai.closeZoom} /><figcaption>{t.review.aadhaar}</figcaption></figure>
           </div>
         </section>
         <section className="card">

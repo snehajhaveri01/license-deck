@@ -21,6 +21,15 @@
   "today": "today",
   "noteMany": "+{n} more",
   "none": "None",
+  "aiQueueNotes": {
+    "unknown": "AI note available for officer review.",
+    "Name on form is 'Jignesh Desai', Aadhaar reads 'Jignesh K Desai' (minor mismatch)": "Name on the form differs slightly from the Aadhaar.",
+    "Resubmitted: new photo is sharper than the earlier one (sharpness 82 vs 31)": "Resubmitted photo is sharper than the earlier one.",
+    "Photo looks blurry (sharpness 28)": "Photo looks blurry.",
+    "All checks passed: name, date of birth and photo look consistent": "Name, date of birth and photo look consistent.",
+    "Face match score 0.58 (low). Officer should compare both photos": "Face comparison needs officer review.",
+    "Aadhaar date of birth (1999-12-25) matches the form": "Aadhaar date of birth matches the form."
+  },
   "language": "Language",
   "ui": { "loading": "Loading applications…", "errorTitle": "We could not load the dashboard", "errorMessage": "Your work is safe. Try loading the dashboard again.", "retry": "Try again" },
   "home": {
@@ -90,6 +99,7 @@
     "confirm": "Confirm",
     "cancel": "Cancel",
     "saving": "Saving decision…",
+    "sentMessage": "Message saved and added to application history.",
     "errors": {
       "unauthorized": "Your officer session has expired. Sign in again to continue.",
       "invalid_input": "That decision request is invalid. Please try again.",
@@ -132,6 +142,9 @@
       "faceUnavailable": "Unavailable; compare the images yourself.",
       "resubmissionPhoto": "Resubmission photo comparison",
       "previousPhoto": "Previous applicant photo",
+      "compareHelp": "Drag the slider or use the arrow keys to compare photos.",
+      "zoomImage": "Open larger image",
+      "closeZoom": "Close image",
       "comparisons": { "sharper": "New photo is sharper", "not_sharper": "New photo is not sharper" },
       "officerChoices": { "approve": "Approve", "return": "Return", "reject": "Reject" },
       "errors": {

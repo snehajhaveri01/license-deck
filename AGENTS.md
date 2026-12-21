@@ -280,6 +280,8 @@ The production build passed on 21 Dec 2026 after the AI review integration.
 - Use static skeletons for page loading and translated retry messaging for dashboard errors. Reduced-motion disables non-essential transitions.
 - Keep layouts flexible on small screens and allow Gujarati text to wrap instead of clipping it.
 - Add motion only to the requested short, meaningful interactions. Leave out decorative and continuous animation so the review workflow stays calm.
+- The AI endpoint returns its checks together. Show a single honest in-progress state and reveal the returned evidence together; do not simulate separate server progress.
+- Use Motion for the requested brief counter and saved-message feedback only; use native range and dialog elements for keyboard-operated photo comparison and zoom.
 
 ## Rules for anyone editing this repo
 

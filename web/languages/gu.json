@@ -21,6 +21,15 @@
   "today": "આજે",
   "noteMany": "+{n} વધુ",
   "none": "કોઈ નહીં",
+  "aiQueueNotes": {
+    "unknown": "અધિકારીની તપાસ માટે AI નોંધ ઉપલબ્ધ છે.",
+    "Name on form is 'Jignesh Desai', Aadhaar reads 'Jignesh K Desai' (minor mismatch)": "ફોર્મ અને આધાર પરના નામમાં થોડો તફાવત છે.",
+    "Resubmitted: new photo is sharper than the earlier one (sharpness 82 vs 31)": "ફરી સબમિટ કરેલો ફોટો અગાઉના ફોટા કરતાં વધુ સ્પષ્ટ છે.",
+    "Photo looks blurry (sharpness 28)": "ફોટો ઝાંખો લાગે છે.",
+    "All checks passed: name, date of birth and photo look consistent": "નામ, જન્મ તારીખ અને ફોટો મેળ ખાતાં લાગે છે.",
+    "Face match score 0.58 (low). Officer should compare both photos": "ચહેરાની સરખામણી અધિકારીએ તપાસવી જરૂરી છે.",
+    "Aadhaar date of birth (1999-12-25) matches the form": "આધારની જન્મ તારીખ ફોર્મ સાથે મેળ ખાય છે."
+  },
   "language": "ભાષા",
   "ui": { "loading": "અરજીઓ લોડ થઈ રહી છે…", "errorTitle": "ડેશબોર્ડ લોડ થઈ શક્યું નથી", "errorMessage": "તમારું કામ સુરક્ષિત છે. ડેશબોર્ડ ફરી લોડ કરવાનો પ્રયાસ કરો.", "retry": "ફરી પ્રયાસ કરો" },
   "home": {
@@ -90,6 +99,7 @@
     "confirm": "પુષ્ટિ કરો",
     "cancel": "રદ કરો",
     "saving": "નિર્ણય સાચવાઈ રહ્યો છે…",
+    "sentMessage": "સંદેશ સાચવીને અરજીના ઇતિહાસમાં ઉમેરાયો.",
     "errors": {
       "unauthorized": "તમારું અધિકારી સેશન પૂરું થયું છે. આગળ વધવા ફરી સાઇન ઇન કરો.",
       "invalid_input": "નિર્ણયની વિનંતી યોગ્ય નથી. ફરી પ્રયાસ કરો.",
@@ -132,6 +142,9 @@
       "faceUnavailable": "ઉપલબ્ધ નથી; કૃપા કરીને બંને ચિત્રો જાતે સરખાવો.",
       "resubmissionPhoto": "ફરી સબમિટ કરેલા ફોટાની સરખામણી",
       "previousPhoto": "અગાઉનો અરજદારનો ફોટો",
+      "compareHelp": "ફોટા સરખાવવા સ્લાઇડર ખેંચો અથવા તીર કી દબાવો.",
+      "zoomImage": "મોટું ચિત્ર ખોલો",
+      "closeZoom": "ચિત્ર બંધ કરો",
       "comparisons": { "sharper": "નવો ફોટો વધુ સ્પષ્ટ છે", "not_sharper": "નવો ફોટો વધુ સ્પષ્ટ નથી" },
       "officerChoices": { "approve": "મંજૂર", "return": "પરત", "reject": "નામંજૂર" },
       "errors": {

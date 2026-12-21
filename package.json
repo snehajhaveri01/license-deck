@@ -12,6 +12,7 @@
   "samples:generate": "python3 scripts/generate-sample-documents.py"
 },
   "dependencies": {
+    "motion": "^15.0.3",
     "next": "15.1.6",
     "pg": "8.13.1",
     "react": "19.0.0",

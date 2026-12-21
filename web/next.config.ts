@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/dashboard/[id]": ["./public/samples/**/*"],
+  },
   async headers() {
     const development = process.env.NODE_ENV === "development";
     const contentSecurityPolicy = [

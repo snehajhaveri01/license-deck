@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import en from "../../languages/en.json";
 import gu from "../../languages/gu.json";
 import type { SampleApplication } from "../../data/sample-application";
@@ -15,6 +16,7 @@ const dictionaries = { en, gu };
 const OLD_AFTER_DAYS = 7; // waiting a week or more gets highlighted
 
 export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
+  const router = useRouter();
   const { lang } = useOfficerLanguage();
   const t = dictionaries[lang];
   const [selectedStatus, setSelectedStatus] = useState<Status | "all">("all");
@@ -56,6 +58,11 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
     new Date(iso).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
   const dayText = (n: number) => (n === 0 ? t.today : `${n} ${n === 1 ? t.day : t.days}`);
+  const openApplicationRow = (event: React.MouseEvent<HTMLTableRowElement>, applicationId: number) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest("a, button, input, select, textarea, [role='button']")) return;
+    router.push(`/dashboard/${applicationId}`);
+  };
 
   return (
     <>
@@ -103,16 +110,16 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
               {applicationView === "queue" ? (
                 queue.length === 0 ? <div className="empty application-empty">{t.noPending}</div> :
                 <div className="table-wrap">
-                  <table>
+                  <table className="queue-applications-table">
                     <thead><tr><th>{t.colApplicant}</th><th>{t.colType}</th><th>{t.colStatus}</th><th>{t.colWaiting}</th><th>{t.colNotes}</th></tr></thead>
                     <tbody>{queue.map((a) => {
                       const d = daysWaiting(a.queueSince, DEMO_NOW);
-                      return <tr className="row" key={a.id}>
-                        <td><Link className="applicant-link" href={`/dashboard/${a.id}`}><span className="name">{a.applicantName}</span><span className="id">{a.applicationCode ?? `#${a.id}`}</span></Link></td>
-                        <td>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
-                        <td><StatusBadge status={a.status} label={t.status[a.status]} /></td>
-                        <td><span className={d >= OLD_AFTER_DAYS ? "waiting old" : "waiting"}>{dayText(d)}</span></td>
-                        <td>{a.aiFlags.length === 0 ? <span className="note-none">{t.none}</span> : <div className="note">{t.aiQueueNotes[a.aiFlags[0] as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}{a.aiFlags.length > 1 && <span className="note-more"> {t.noteMany.replace("{n}", String(a.aiFlags.length - 1))}</span>}</div>}</td>
+                      return <tr className="row" key={a.id} onClick={(event) => openApplicationRow(event, a.id)}>
+                        <td data-label={t.colApplicant}><Link className="applicant-link" href={`/dashboard/${a.id}`}><span className="name">{a.applicantName}</span><span className="id">{a.applicationCode ?? `#${a.id}`}</span></Link></td>
+                        <td data-label={t.colType}>{a.licenceType === "learner" ? t.learner : t.permanent}</td>
+                        <td data-label={t.colStatus}><StatusBadge status={a.status} label={t.status[a.status]} /></td>
+                        <td data-label={t.colWaiting}><span className={d >= OLD_AFTER_DAYS ? "waiting old" : "waiting"}>{dayText(d)}</span></td>
+                        <td data-label={t.colNotes}>{a.aiFlags.length === 0 ? <span className="note-none">{t.none}</span> : <div className="note">{t.aiQueueNotes[a.aiFlags[0] as keyof typeof t.aiQueueNotes] ?? t.aiQueueNotes.unknown}{a.aiFlags.length > 1 && <span className="note-more"> {t.noteMany.replace("{n}", String(a.aiFlags.length - 1))}</span>}</div>}</td>
                       </tr>;
                     })}</tbody>
                   </table>
@@ -137,11 +144,11 @@ export default function Dashboard({ apps }: { apps: SampleApplication[] }) {
                     <thead><tr><th>{t.colApplicant}</th><th>{t.colType}</th><th>{t.colStatus}</th><th>{t.colUpdated}</th></tr></thead>
                     <tbody>{allApplications.map((application) => {
                       const latestEvent = application.events[application.events.length - 1];
-                      return <tr className="row" key={application.id}>
-                        <td><Link className="applicant-link" href={`/dashboard/${application.id}`}><span className="name">{application.applicantName}</span><span className="id">{application.applicationCode ?? `#${application.id}`}</span></Link></td>
-                        <td>{application.licenceType === "learner" ? t.learner : t.permanent}</td>
-                        <td><StatusBadge status={application.status} label={t.status[application.status]} /></td>
-                        <td>{dateOf(latestEvent?.at ?? application.queueSince)}</td>
+                      return <tr className="row" key={application.id} onClick={(event) => openApplicationRow(event, application.id)}>
+                        <td data-label={t.colApplicant}><Link className="applicant-link" href={`/dashboard/${application.id}`}><span className="name">{application.applicantName}</span><span className="id">{application.applicationCode ?? `#${application.id}`}</span></Link></td>
+                        <td data-label={t.colType}>{application.licenceType === "learner" ? t.learner : t.permanent}</td>
+                        <td data-label={t.colStatus}><StatusBadge status={application.status} label={t.status[application.status]} /></td>
+                        <td data-label={t.colUpdated}>{dateOf(latestEvent?.at ?? application.queueSince)}</td>
                       </tr>;
                     })}</tbody>
                   </table>
